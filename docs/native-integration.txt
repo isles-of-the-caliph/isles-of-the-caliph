@@ -1,0 +1,259 @@
+ISLES OF THE CALIPH 0.1.3-alpha — INTEGRATION NOTES
+October 12, 2026. Steam build 20356265 / game 1.3.4 only.
+
+LIVE AUDIO REFRESH (LATEST LOCAL REVISION)
+isles_options_audio runs each frame and on apply, retuning active music and
+background sounds only when their respective gain changes. Native fade/distance
+levels are retained. Engine snd_tune zero means unchanged: positive fixed unit1
+quantizes to mixer silence. Checks cover independent gains, mute/unmute, cached
+unchanged values and invalid handles. All15 suites and compiled runtime checks
+pass. Live game-only stream RMS verified complete silence at both gains0 and
+independent restoration of music (.0690) and gameplay ambience (.0118).
+User also confirmed immediate response. Runtime core29660 bytes. Test session
+closed, normal save location restored. Native .1 increments/repeat unchanged.
+
+NATIVE OPTIONS WITHOUT RESTART (LATEST LOCAL REVISION)
+Save And Apply replaces native restart calls at script offsets0x17ad5d and
+0x23f9f5. Original options4.cfg writing remains intact. Runtime event8 updates
+video_window with native startup geometry/style, scan-line panel alpha, and the
+six native localized string readers, then returns to Options. No level/render
+restart occurs. Event9 refreshes UTF-16 English/German labels and restart notices;
+get_update_strings tail at0x23de30 calls it and preserves the replaced str_cpy
+register load. Missing runtime retains the original restart fallback.
+Runtime core28956 bytes; loader1372 bytes. New native_options unit suite covers
+windowed/fullscreen geometry, refresh calls and localized action labels.
+All15 suites, compiled runtime regressions, installer roundtrip and installed
+integrity check pass. i386 tests require execution outside the desktop sandbox.
+Live copied-save tests verified window resizing, fullscreen, scan-line opacity,
+difficulty and English/German changes with the same process and character state.
+Final build also passed title-screen apply, loaded-game opacity40->50, persisted
+options4.cfg, unchanged HP/stamina/position during apply, and resumed movement.
+Final native strings read back as Save And Apply / Options Saved And Applied /
+Options Changed - Use Save And Apply. Native key rebinding was not fully verified.
+Test process87811 closed and custom save-path override removed. Root options.txt
+unchanged. Production save files differ from the early baseline across intervening
+user sessions; they were not restored or overwritten from copied test saves.
+Public archives not rebuilt. Current installed hashes supersede older entries:
+Executable SHA256:48ad50488c03687eb26c815c845abe851e721516310b47ecc677ad9bffab4812
+Module SHA256:fae33634c52f3a6cf7550f417c423caa60e601129da21df9431f35b53d4335ca
+
+Free Movement now controls both movement and mouse look. Profile decoding maps
+legacy mouse-look bits to the saved Free Movement choice. Movement rows retain
+internal IDs but row1 is removed; rows2-5 are hidden/nonselectable when Off.
+Rows0/6/7 remain (Free Movement, Mouse In Menus, Capture Cursor); layout packs
+these vertically. Keyboard navigation and hit tests skip hidden controls, and
+hidden sliders/actions are rejected. On layout keeps two columns.
+Menu page, row and enemy selection survive closing/reopening during the session;
+clock samples current time again and pending key binding is cleared on opening.
+IslesMenu must be zero-initialized before first open (runtime/preview BSS are).
+Controller no longer leaves free mouse look running while Off. First active
+native frame restores nearest cardinal entity heading and level camera; clears
+pitch, input deltas, movement accumulation and interaction debounce. Subsequent
+native turn animation is untouched. Transition tracking resets on load/no entity.
+Flight still requires landing before disabling; lighting and boat controls remain.
+All14 suites and compiled runtime/controller tests pass. Live copied-save test
+verified133-degree facing/37-degree pitch ->90/0 on Off, native turn to0,
+forward/back steps of16units, re-enable free walk, and Cheats row4 remembered
+across F6 close/reopen. Screenshot /tmp/isles-movement-off.png shows hidden rows.
+Final load-reset guard and legacy-profile migration tests passed after live test.
+Test closed, override removed, production hashes unchanged. Installed final build;
+public archives unchanged. No profile schema change or cross-launch menu storage.
+
+Executable SHA256: 20e31f5d8725cad0cd45e17e5c9d860bf6d2868a5c35f76ee14853f0cdb99aa3
+Module SHA256: ae109c0df2bfe50df721a0ab02c46ce6690b5522c531c7699bdcac5b08fef6f5
+
+CLEANSE AILMENTS (LOCAL DEVELOPMENT REVISION)
+Cheats row3 is Cleanse Ailments; God Mode moves to row4. The locked-ending
+explanation is inline on God Mode, avoiding overlap with navigation. Cleanse is
+not part of Enter autorepeat. The action clears combined player_poisoned and
+player_diseased codes (including 12/13/23/123 combinations), player_hungry,
+player_tired, damage_poison/damage_disease and both status countdowns. It sets
+max_stamina and player_stamina to100, as the native universal cure does at
+script0x5f421..0x5f4cf. No HP, inventory, silver or progression changes.
+A successful use adds60,000 ms to the shared half-speed penalty, capped900,000.
+Healthy/full energy is a no-op; god mode cleansing adds no penalty. Native
+profile validation and alive/world checks precede mutation. Normal game saves
+persist the game-owned ailment/resource state; the sidecar persists penalty.
+Unit checks cover all seven status combinations, hunger/fatigue/damage/timer
+clearing, stamina and cap restoration, unchanged HP/silver, no-op, dead-player
+rejection, penalty saturation and god-mode exemption. Compiled runtime tests
+verify menu dispatch, actual state writes, no repeat on hold and no-op charging.
+Live copied-save verification also passed: combined123 poison/disease and pending
+damage, hunger/fatigue and countdowns all cleared, current/max stamina10/30 ->
+100/100, HP90 and silver50 unchanged, penalty exactly60,000 ms. State remained
+clear after3 seconds in-menu; a second cleanse was a no-op without added penalty.
+UI fit verified. Test session closed, override removed, normal saves unchanged.
+
+CLEANSE CACHE AUDIT / FIX
+The purple HP portion is poisonbar.png, driven by poison_percent, which derives
+from dam_p1/p2/p3. Those accumulated counters also restrict HP recovery at
+script0x1aec42..0x1aec99; this was not solely a visual defect.
+Cleanse now clears dam_p1/p2/p3 (0x269a4/a8/ac), dam_d1/d2/d3
+(0x26994/98/9c), dam_hunger (0x269a0), both countdowns, and primary statuses.
+Refresh poison_percent (0x286bc), disease_percent (0x26aa0), stamina_percent
+(0x29430) to59*1024: the transparent half of the 118px status textures.
+Refresh stamina_effect (0x29428) to1536, the native (100+50)/100 modifier.
+Evidence: native loop0x1f2c1c..0x1f2db8; poison recalculation also0x1f6e0e.
+Keep damage_hunger, damage_tired, stamina_loss: tuning constants, not caches.
+Keep dam_phys and current HP. Health percentage naturally follows unchanged HP.
+Return2 repairs leftover cache state even when already healthy, without charging
+penalty; return1 is an actual cleanse, return0 a true no-op/rejected action.
+All14 unit suites and compiled-runtime tests pass. Copied-save live test seeded
+all seven damage counters and all four derived values, plus combined statuses,
+hunger/fatigue and depleted stamina. Actual menu use cleared all, restored100,
+kept HP90/silver50, charged60,000 ms, and remained correct after3 seconds.
+Repeating with caches only cleared them with penalty still60,000 ms. Screenshot
+/tmp/isles-cache-success.png verifies red health bar and repair notice. Test
+closed, override removed, production save hashes unchanged.
+
+SLIDERS / CLOCK / REPEAT REVISION IN 0.1.3
+Pages are Movement, Environment, Cheats and Enemies. Vertical Look Limit uses
+an immediate 0-80 slider as well as keyboard adjustment. The time selector
+samples the native sun phase and direction until edited, preserving minutes.
+Edits display the forward whole-hour offset modulo 24, including (+23) for
+one hour backward. Applying clears the offset and resumes current-time display.
+Holding Enter on HP/Stamina/Silver performs an immediate use, waits 1000 ms,
+then repeats at intervals 900, 800, 700, 600, 500 ms, capped at two per second.
+The bounded delay/interval ramp uses monotonic elapsed time and no catch-up
+bursts. Release, selection changes, focus loss, closure and ineligible states
+cancel the sequence. Boost caps and penalty rules are unchanged.
+Algorithm references: https://doc.qt.io/qt-6/qabstractbutton.html#autoRepeat-prop
+and https://doc.qt.io/qt-6/qabstractspinbox.html#accelerated-prop
+Automated checks cover all 1440 minute round-trips, midnight offset formatting,
+slider limits, repeat ramp/cap/reset/stalls/tick wrap, and actual compiled
+runtime dispatch for all three boosts. All 14 suites and runtime checks pass.
+Live copied-save checks verified all page headings, the vertical slider's
+appearance and keyboard adjustment, current time 21:36 -> 20:36 (+23), and
+applying that value with minutes intact. Each boost produced 11 uses over a
+seven-second hold, with final intervals about 500 ms, charging 660,000 ms.
+Release stopped repeats. Stamina regenerates natively even with this menu open,
+so stamina repeat timing was measured from successful penalty increments.
+Live keyboard checks drove native key variables; desktop mouse synthesis did
+not reliably reach the slider in this session. Slider dragging/endpoints were
+verified against the compiled runtime with mocked cursor/button inputs.
+The copied-save session was closed and the override removed. Normal save
+hashes were unchanged throughout this test. Native Windows remains untested.
+
+NAVIGATION / PENALTY UI REVISION IN 0.1.2
+Keyboard navigation and mouse hit testing skip blank/informational rows on
+all pages. The menu reuses dialogue.png and button_menu2.png from the user's
+installation, with nine-slice borders preserving corner thickness. No native
+art is distributed. Movement Speed Penalty replaces the old label. A time-only
+MM:SS display uses a black framed box above the native bottom-right health
+panel; it is drawn after the menu as well as during play, with no paused text.
+Countdown pause behavior is unchanged. Successful HP/stamina boosts still add
+60 seconds of half-speed movement; full-resource clicks show explicit feedback
+and do not charge a penalty. Compiled runtime tests verify both boost types,
+full caps, and shared movement-penalty activation.
+Live copied-save checks verified World row 4 -> row 8 in one Down press,
+HP 90 -> 91 with 60,000 penalty milliseconds, then a stamina boost extending
+that to 120,000. Actual vertical movement measured 31.98 units/sec normally
+and 15.98 with the boost penalty (ratio 0.4997). Themed textures and the time-only
+HUD were inspected in-game. Menu/footer clearance was refined after that check.
+A previously open user session was found to have loaded the old runtime and
+normal save path; it was closed before any HP/stamina/movement fixtures. All
+fixtures ran only after verifying the new session's copied-save path.
+
+MENU REVISION IN 0.1.1
+Settings now mutate the profile immediately; there is no Apply action or draft.
+Restore Defaults preserves all progression, god mode and penalty state while
+resetting settings/bindings. The menu has 11 navigable rows. Sensitivity and
+Free Movement Speed use draggable tracks with keyboard adjustment and clamped
+endpoints. Capture Cursor replaces Confine Cursor; settings use title case.
+Flight and Lighting are always available shortcuts with capture/rebind rows.
+Reserved controller/menu keys are excluded, duplicate shortcuts are rejected,
+and Escape cancels capture without closing the menu. Native game bindings are
+not automatically unbound. Profile schema 2 retains the 84-byte format, using
+reserved words for shortcut IDs; schema 1 migrates with default shortcuts and
+preserves settings, unlocks, completion and penalties. Old availability toggles
+are retired and both shortcut availability bits normalize to enabled.
+Automated checks cover immediate state, slider limits/dragging, held input,
+key capture, duplicate rejection, cancellation and schema-1 migration.
+Live copied-Save_2 testing verified the 11-row layout, immediate keyboard changes
+surviving menu close/reopen, both slider endpoints, F9/F10 rebinding, Flight and
+Lighting activation through those keys, retirement of the old =/- bindings,
+and immediate Restore Defaults. Desktop synthetic input became unreliable;
+these later checks drove the real game's native key/button variables, with
+actual desktop cursor movement for the sliders. No shipped input hooks or
+fixtures were added. Native Windows and other desktop input paths remain
+outside this live test coverage.
+
+IMPLEMENTED
+A position-independent i386 runtime provides the four-page Mod Settings menu,
+controller settings, time-of-day action, boosts and gameplay penalty timer,
+per-save progression, restricted enemy spawning and ending-gated god mode.
+F6 opens it after loading; the Options screen also exposes a mouse entry.
+Native keyboard menu navigation remains available. The English introduction
+now describes the mod. All original game assets remain user supplied.
+
+The loader occupies the old native movement region alongside the existing
+controls fallback. It loads isles.bin, checks its header and checksum, relocates
+the extracted native movement routine, and protects code pages RX with state
+pages RW. Missing/corrupt modules retain the previous controls implementation.
+The build ELF's RWX-segment warning concerns the flat-image link layout;
+the live loader sets separate executable/read-only and writable regions.
+
+Runtime hooks handle load begin/completion, successful native saves, new game,
+completed endings, and the enemy death path that awards player experience.
+Load begins by reading the slot profile before native autosaves can occur.
+Save completion rebinds the profile to the resulting native save contents.
+Isles.dat has a versioned 84-byte checked codec and atomic temporary replacement.
+The resolved engine save_dir is used, including custom save locations.
+The mod reads/hashes native Save.txt files but never opens them for writing.
+
+Enemy category 13, species 1..15 is the supported catalog. Native health,
+damage, skins, animation and AI are initialized through an ent_create callback
+before the original enemy action starts. Placement traces a clear approach,
+walkable floor and cell footprint and checks existing entity occupancy.
+The player-credited death/XP hook records new defeats; inventory and old quest
+state never imply unlocks. God mode does not bypass enemy restrictions.
+
+Completed ending stages 1, 2, 4 and 5 qualify. The intermediate accountability
+table (stage 3) does not. Completion must be observed with the mod installed;
+pre-install ending history cannot be reliably inferred from existing saves.
+Native resource reads/writes are intercepted while god mode is active;
+underlying finite resources remain intact. Turning it off restores normal costs.
+
+VALIDATION PERFORMED
+All 13 isolated suites passed: rules, native actions, profile codec, menu,
+native profile IO, load/autosave lifecycle, spawning, rebind, native menus,
+movement, interaction, stairs and enemy combat regression.
+Compiled-runtime tests passed with relocation, settings apply, fractional
+boosts, input debounce, timer active/pause/expiry, new-game reset and loader
+fallback (including corrupt export/header data). Assembly resource hooks
+passed flag/register preservation, lethal-write suppression, unlimited reads
+and half-speed native movement checks. Five controller suites also passed
+with runtime settings enabled.
+Installer tests passed clean/repeat installation, hash checking, exact vanilla
+restore and English-help restoration, plus rejection of unknown executables,
+modified modules and corrupt backups. The release is an explicit allowlist of
+mod-owned code and metadata; the native fallback is extracted at installation.
+
+Live Linux/Steam Proton checks used copied Save_1/Save_2 in a temporary custom
+save directory, never the user's production save slots. Checks covered menu
+navigation, native movement fallback, time-of-day change without changing day
+or year, +1 actions and profile persistence, timer pause/countdown/zero display,
+load/autosave continuity, god-mode resource protection and retained enemy locks.
+A spawned spider initialized native health/AI, approached the player, took
+normal attacks and died; its defeat bit was then observed both in runtime and
+in the copied slot's Isles.dat. This combat test used a temporary completion/
+god fixture for safety; it does not claim a live completed-ending playthrough.
+A 15:00 penalty fixture verified the maximum timer display, gameplay countdown,
+paused menu display and disappearance at zero. Isolated rules verify the cap
+is reached by repeated boosts and cleared by god mode. The countdown remains in the bottom-right framed HUD box even when menu
+status messages occupy the footer.
+
+Final installed help was visually checked at 1280x720; it fits its native panel.
+F6 opens Mod Settings from Options. The entry renders correctly, but synthetic
+mouse input did not provide a reliable live click check; isolated menu/input
+tests pass. The extracted release passed install/check/restore and exact recovery.
+The test game was closed and custom save redirection removed after testing.
+
+REMAINING CAMPAIGN COVERAGE
+This alpha has not been validated through every ending, every enemy subtype,
+scripted encounter, boat sequence, or map transition. Native Windows execution
+is not yet tested. The menu and introduction are English only. Save path IO
+currently uses the game's ANSI Win32 path handling and a bounded path buffer;
+profile IO failures are reported in Mod Settings. Abrupt process termination
+may lose up to five seconds of countdown persistence between periodic writes.
+Do not describe fixture or isolated tests as full-campaign live verification.

@@ -1,0 +1,24 @@
+# Isles of the Caliph
+
+An unofficial quality-of-life mod for **Islands of the Caliph**. Current development version: **0.1.3-alpha**. Supports Steam build **20356265**, game **1.3.4**. MIT applies to the mod code, not the original game or third-party artwork.
+
+This repository is the development source of truth, moved out of the game installation on October 12, 2026. The next phase is reproducible builds, distribution, and release deployment through GitHub. There is no publishing automation yet.
+
+- [Player instructions](README.txt): installation, controls, features, saves, and removal.
+- [Build and test](docs/BUILD.md): toolchain, commands, outputs, local installation.
+- [Project state](docs/PROJECT_STATE.md): implemented behavior, validation, limits.
+- [Architecture](docs/ARCHITECTURE.md): runtime, patching, persistence, and UI.
+- [Distribution and deployment](docs/DISTRIBUTION.md): package contents and release checklist.
+- [Artwork](docs/ARTWORK.md): optional local background and distribution boundaries.
+- [Agent instructions](AGENTS.md) and [AI tooling context](ai-docs/README.md).
+
+Quick build on x86 Linux with Python 3.9+, GCC with 32-bit support, and GNU binutils:
+
+```sh
+python3 tools/build.py test
+python3 tools/test_runtime.py
+python3 tools/package_release.py
+python3 tools/package_source.py
+```
+
+`test_runtime.py` builds the current runtime before testing it. None of these commands installs into or launches the game. Installation needs a separately owned, supported game copy. Start with a GitHub prerelease; native Windows and full-campaign compatibility are not yet established.

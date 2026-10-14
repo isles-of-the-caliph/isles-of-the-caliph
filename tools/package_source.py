@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Create an explicit-allowlist source archive; never walk the game installation."""
+from pathlib import Path
+import hashlib, zipfile
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+    files=[ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'AGENTS.md']
+    patterns={'src':('*.c','*.h','*.S','*.ld'),'tests':('*.c',),
+              'tools':('*.py','baseline.json','native-move.json','resource-hooks.json'),'docs':('*.txt','*.md'),'ai-docs':('*.md',)}
+    for folder,globs in patterns.items():
+        for pattern in globs:files.extend((ROOT/folder).glob(pattern))
+    dest=ROOT/'dist';dest.mkdir(exist_ok=True)
+    path=dest/'isles-of-the-caliph-0.1.3-alpha-source.zip'
+    with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(set(files)):
+            if p.is_symlink() or not p.is_file():raise ValueError(f'Unexpected source entry: {p}')
+            member='isles-of-the-caliph/'+p.relative_to(ROOT).as_posix()
+            info=zipfile.ZipInfo(member,(2026,10,12,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            info.external_attr=0o100644<<16;z.writestr(info,p.read_bytes())
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    path.with_suffix('.zip.sha256').write_text(digest+'  '+path.name+'\n')
+    print(f'{len(set(files))} mod source files packaged; private game and test data excluded.')
+    print(path)
+if __name__=='__main__':main()
