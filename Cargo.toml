@@ -1,0 +1,28 @@
+[package]
+name = "isles-of-the-caliph"
+version = "0.1.3-alpha"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+# The freestanding runtime is tested by tools/test_rust.py, without libtest/std.
+test = false
+doctest = false
+
+[features]
+default = []
+loader = []
+
+[profile.release]
+opt-level = "z"
+panic = "abort"
+codegen-units = 1
+lto = "fat"
+
+[profile.dev]
+panic = "abort"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(isles_test)'] }

@@ -74,6 +74,28 @@ void _start(void) {
     w=1024;controller(base,frame_data);
     CHECK(*(int *)(entity+20)==0); /* no backward kick */
     CHECK(*(int *)(entity+28)==90*1024); /* visual facing is preserved */
+    /* Fixed-point yaw must stay stable at rest and wrap at 360 degrees,
+       preserving fractional angles after even a one-pixel mouse movement. */
+    State *look_state=(State *)(base+0x196600-0x45);
+    int yaw_cases[]={90*1024,133*1024+317,20,360*1024-20};
+    int mouse_cases[]={0,1024,-1024};
+    w=0;
+    for(int i=0;i<4;i++) for(int j=0;j<3;j++) {
+        look_state->yaw=yaw_cases[i];
+        *(int *)(entity+28)=yaw_cases[i];
+        mouse.x=mouse_cases[j];
+        int expected=(yaw_cases[i]-mouse.x*180/1000)%(360*1024);
+        if(expected<0)expected+=360*1024;
+        controller(base,frame_data);
+        CHECK(look_state->yaw==expected);
+        CHECK(*(int *)(entity+28)==expected && *(int *)(camera_data+52)==expected);
+        mouse.x=0;
+        for(int idle=0;idle<3;idle++) {
+            controller(base,frame_data);
+            CHECK(look_state->yaw==expected && *(int *)(camera_data+52)==expected);
+        }
+    }
+    look_state->yaw=90*1024;*(int *)(entity+28)=90*1024;w=1024;
     mode=1;controller(base,frame_data);CHECK(*(int *)(entity+20)==512);
     mode=2;controller(base,frame_data);CHECK(*(int *)(entity+16)==0); /* perpendicular depenetration */
     a=1024;moves=0;mode=1;controller(base,frame_data);CHECK(moves==2);a=0;

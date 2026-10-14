@@ -115,7 +115,9 @@ the game itself continues its ordinary saves/autosaves. Save-as carries the
 current profile to its destination. New game starts a fresh profile.
 
 BUILD FROM SOURCE
-Requirements: Python 3.9+, GCC with i386 compilation and GNU binutils. The tests
+Requirements: Rust 1.99.0 (pinned), Python 3.9+, GCC with i386 compilation and
+GNU binutils. Run rustup show in the source directory to install the pinned
+Rust toolchain and i586-unknown-linux-gnu target. The tests
 need an x86 Linux environment that permits running 32-bit executables.
   python3 tools/build.py test
   python3 tools/test_runtime.py
@@ -125,6 +127,10 @@ need an x86 Linux environment that permits running 32-bit executables.
 With a private supported vanilla game copy, also run:
   python3 tools/verify_runtime_install.py "/path/to/original/RPG_001.exe"
 All installer verification uses temporary directories, never an active install.
+The production runtime/loader are Rust, with the original assembly hooks.
+C reference implementations remain under tests/reference for parity tests.
+Build, packaging and installer utilities remain Python. This Rust port has
+passed automated fixtures; live gameplay validation of the new port is pending.
 The legacy tools/build.py build / tools/install.py are v1.10 maintenance tools;
 they are not the Isles runtime installer. Runtime building needs no game copy.
 

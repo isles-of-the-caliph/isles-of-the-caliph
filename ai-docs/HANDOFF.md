@@ -1,3 +1,21 @@
+# Rust rewrite handoff — October 13, 2026
+
+## Camera wrapping correction
+
+The first user gameplay test exposed a Rust-port precedence error in both yaw normalization sites: an unaligned-write conversion used `(yaw % 360) * 1024` instead of `yaw % (360 * 1024)`. This changed orientation even with zero mouse movement. Both expressions now preserve the original fixed-point modulus. The movement fixture covers stationary fractional headings, one-pixel motion in both directions, wraparound at zero/360 degrees, and successive idle frames. It passed against the C reference and failed against Rust before the fix; all 30 suites and runtime/resource-hook checks pass after it. Clippy for core/loader and formatting also pass. Core: 29528 bytes; loader: 1383 bytes.
+
+Observation used only read-only process memory; no input was injected, and the running game, installed files and saves were untouched. The corrected local build awaits reinstall with the game closed and live verification. Existing distribution archives predate the fix.
+
+The user requested rewriting the canonical mod project in Rust while preserving functionality. Production runtime code is now src/*.rs and builds through tools/build_runtime.py. C implementations moved unchanged to tests/reference for baseline/parity tests and legacy tools. Assembly trampolines, installer safety checks, profile format, metadata and Python utilities are retained.
+
+Read docs/RUST_PORT.md and docs/BUILD.md. Rust 1.99.0 / i586-unknown-linux-gnu are pinned. No dependencies beyond core; no translation tool is needed to build. The temporary migration toolchain is outside the repository; install the pinned toolchain normally on a new machine.
+
+Do not change mutable state to exported no_mangle statics: this can introduce absolute GOT pointers. Keep jump tables disabled, the explicit unaligned engine access, Win32 stdcall declarations, x87 target and pre-strip relocation audit. Private profile/menu symbols are mapped for fixtures only. Tests must execute Rust implementations, not merely the C oracle.
+
+Automated baseline, Rust, cross-language, compiled integration and disposable installer checks passed. Extracted source builds identical core/loader/patch metadata. Extracted release checksums and install/check/reinstall/restore passed. Local source/release ZIPs and checksums were regenerated and audited. The user's game and saves were not modified or launched. Prior live evidence below applies to the C version, not the Rust port. No commit, push or publication was requested or performed.
+
+---
+
 # Agent handoff — October12,2026
 
 ## Task transition

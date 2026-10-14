@@ -8,9 +8,9 @@ User instructions in the active conversation take precedence. Work within the re
 
 ## Build and verification
 
-Use `python3 tools/build_runtime.py` for the current mod. `tools/build.py build` and `tools/install.py` are legacy controller maintenance paths, not the current release workflow. Use `tools/install_runtime.py` for install/check/restore.
+Use `python3 tools/build_runtime.py` for the current Rust mod. Read `docs/RUST_PORT.md`; the pinned Rust target is i586-unknown-linux-gnu for x87 compatibility. Production code is src/*.rs; tests/reference holds frozen C fixtures, not current implementation. `tools/build.py build` and `tools/install.py` are legacy controller maintenance paths, not the current release workflow. Use `tools/install_runtime.py` for install/check/restore.
 
-Run tests relevant to the change. Runtime changes normally require `tools/build.py test` and `tools/test_runtime.py`. Installer/packaging/text changes require installer roundtrip checks and package inspection. The roundtrip requires a private verified vanilla executable and runs in temporary directories. Never bundle that fixture.
+Run tests relevant to the change. Runtime changes normally require `tools/build.py test` (C oracle plus direct Rust/parity suites) and `tools/test_runtime.py` (Rust loader/core and assembly fixtures). Installer/packaging/text changes require installer roundtrip checks and package inspection. The roundtrip requires a private verified vanilla executable and runs in temporary directories. Never bundle that fixture.
 
 Do not run build-producing commands concurrently: they share `build/runtime`. Compile errors, failed checks, and binary size assertions must be resolved before installation. Some sandbox environments block 32-bit test execution with SIGSYS; use an authorized host execution environment instead of weakening tests or declaring success.
 

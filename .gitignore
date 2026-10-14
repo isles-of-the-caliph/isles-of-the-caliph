@@ -17,3 +17,5 @@ __pycache__/
 /assets/isles-menu.png
 *.core
 /core
+
+/target/

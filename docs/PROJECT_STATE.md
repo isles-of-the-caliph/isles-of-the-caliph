@@ -1,4 +1,18 @@
-# Project state — October 12, 2026
+# Project state — October 13, 2026
+
+## Camera wrapping correction
+
+The first user gameplay test exposed a Rust-port precedence error in both yaw normalization sites: an unaligned-write conversion used `(yaw % 360) * 1024` instead of `yaw % (360 * 1024)`. This changed orientation even with zero mouse movement. Both expressions now preserve the original fixed-point modulus. The movement fixture covers stationary fractional headings, one-pixel motion in both directions, wraparound at zero/360 degrees, and successive idle frames. It passed against the C reference and failed against Rust before the fix; all 30 suites and runtime/resource-hook checks pass after it. Clippy for core/loader and formatting also pass. Core: 29528 bytes; loader: 1383 bytes.
+
+Observation used only read-only process memory; no input was injected, and the running game, installed files and saves were untouched. The corrected local build awaits reinstall with the game closed and live verification. Existing distribution archives predate the fix.
+
+## Rust rewrite
+
+The current runtime and loader are Rust, with unchanged gameplay rules, schema-2 84-byte profiles, patch guards and assembly interfaces. Shared layouts and shortcut IDs are centralized. Python installation/build/package utilities remain. The original C is retained under tests/reference for parity checks and legacy builds.
+
+Validation: 15 original C suites, 15 Rust suites (including 2,000 deterministic cross-language comparisons), compiled Rust loader/core/resource-hook fixtures, and disposable installer roundtrip pass. Core is 29528 bytes; loader is 1383 bytes. Extracted source builds identical runtime/loader/patch metadata; extracted release checksums and install/check/reinstall/restore pass. Local packages were regenerated and audited. The build now rejects absolute references in loaded sections before stripping relocation records. Rust 1.99.0 and its i586 target are pinned.
+
+The user installed and tested the Rust port, reporting severe camera spinning. Read-only samples confirmed large yaw changes with tiny mouse deltas, and loaded code matched the build. The source fix described below is rebuilt but not installed or live-verified. Previous live findings further below describe the C snapshot only. Full-campaign and native Windows validation remain outstanding. No publication or Git commit was performed. See RUST_PORT.md.
 
 ## Baseline
 
@@ -24,7 +38,7 @@ Isles of the Caliph is an unofficial MIT-licensed code mod for Islands of the Ca
 
 All15 unit suites, compiled runtime/controller/resource checks, installer roundtrip and installed integrity passed. Live copied-save checks include menu layout on all four pages, introduction wording/heading removal, repaired inventory stats, Options display/language apply, unchanged character state during apply, and resumed movement. User independently verified immediate audio changes; game-only audio capture measured zero output at mute and independent music/gameplay restoration.
 
-Current installed snapshot: core29660 bytes, loader1372 bytes. Patched executable SHA256 `48ad50488c03687eb26c815c845abe851e721516310b47ecc677ad9bffab4812`. Locally assembled module SHA256 `70ce94539ad57d0809c5929242a0ddbb6aa6e46b4504a9a331dac0e17a2b8a4e`. These identify this local snapshot, not an already-published release, and may vary after rebuilding with another compiler.
+Pre-port installed C snapshot (not replaced by this work): core29660 bytes, loader1372 bytes. Patched executable SHA256 `48ad50488c03687eb26c815c845abe851e721516310b47ecc677ad9bffab4812`. Locally assembled module SHA256 `70ce94539ad57d0809c5929242a0ddbb6aa6e46b4504a9a331dac0e17a2b8a4e`. These identify this local snapshot, not an already-published release, and may vary after rebuilding with another compiler.
 
 Most recent isolated audio session was closed; custom path removed; production save hashes unchanged. Historical PIDs/temporary files are not reusable infrastructure.
 
@@ -46,3 +60,5 @@ See DISTRIBUTION.md for the release worklist. `native-integration.txt` preserves
 The copied src/ and tests/ files match the final Steam-side development source byte for byte. The new repository passed all15 suites, compiled runtime checks and private installer roundtrip. Documentation links and archive allowlists/checksums were checked. An extracted source ZIP rebuilt an identical core; an extracted release ZIP passed install/check/restore in a disposable game directory. New local ZIPs were generated under dist/ for this verification, not published. No game files or saves were changed by the migration.
 
 Validated local toolchain: Python3.14.7, GCC16.2.1, GNU ld2.46.1-1.fc44. This records one working environment, not a pinned reproducibility contract. Git was preserved without making a commit or changing remotes.
+
+Clippy cleanup: core and loader pass all-target Clippy with warnings denied, and formatting passes. All 30 reference/Rust suites and compiled runtime/resource-hook fixtures pass after cleanup. Bounds checks and callback handling were simplified, unsafe API contracts documented, and redundant casts/returns removed. Existing local distribution archives and their installer results describe the preceding Rust-port snapshot; archives were not regenerated for this cleanup.

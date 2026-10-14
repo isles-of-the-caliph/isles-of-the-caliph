@@ -4,8 +4,9 @@ from pathlib import Path
 import hashlib, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    files=[ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'AGENTS.md']
-    patterns={'src':('*.c','*.h','*.S','*.ld'),'tests':('*.c',),
+    files=[ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'AGENTS.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
+    patterns={'src':('*.rs','*.S','*.ld'),'tests':('*.c','*.h'),
+              'tests/reference':('*.c','*.h'),'tests/freestanding':('*.h',),
               'tools':('*.py','baseline.json','native-move.json','resource-hooks.json'),'docs':('*.txt','*.md'),'ai-docs':('*.md',)}
     for folder,globs in patterns.items():
         for pattern in globs:files.extend((ROOT/folder).glob(pattern))

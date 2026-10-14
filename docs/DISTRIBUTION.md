@@ -8,6 +8,10 @@ Current source and runtime packaging tools use explicit allowlists. Source inclu
 
 Generated archives go in ignored dist/. Do not commit generated build output. Do not copy the Steam directory or the optional local floral image into the repository. Archive checksums detect accidental changes; they are not cryptographic publisher signatures.
 
+## Rust port packaging validation
+
+The October 13 Rust port pins Rust 1.99.0 and the i586 target, includes Cargo files and Rust/reference-test sources in the explicit source allowlist, and rebuilds identical core/loader/patch metadata from an extracted source ZIP. The extracted release passes checksums and disposable install/check/reinstall/restore. These local packages are not published. Live testing of the Rust port remains a release prerequisite.
+
 ## Next-phase work
 
 1. Establish one version source and derive UI labels, metadata, archive names and release notes from it. Choose a new prerelease version for the accumulated changes before public publication.

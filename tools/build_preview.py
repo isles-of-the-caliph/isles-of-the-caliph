@@ -9,7 +9,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='isles-native-') as td:
         t=Path(td)
         common=['gcc','-m32','-march=i686','-Os','-fno-jump-tables','-fno-tree-switch-conversion','-fno-stack-protector','-ffreestanding','-fno-asynchronous-unwind-tables','-fno-unwind-tables']
-        run(*common,'-fno-pic','-fno-pie','-c',ROOT/'src/extension_loader.c','-o',t/'loader.o')
+        run(*common,'-fno-pic','-fno-pie','-c',ROOT/'tests/reference/extension_loader.c','-o',t/'loader.o')
         run('as','--32',ROOT/'src/extension_entry.S','-o',t/'entry.o')
         run('ld','-m','elf_i386','-Ttext=0x196000','-e','extension_entry',t/'entry.o',t/'loader.o','-o',out/'loader.elf')
         run('objcopy','-O','binary','--only-section=.text',out/'loader.elf',out/'loader.bin')
@@ -19,7 +19,7 @@ def main():
         objects=[]
         for name in ['native_preview','mod_menu','mod_rules','enemy_catalog']:
             obj=t/f'{name}.o';objects.append(obj)
-            run(*common,'-fPIE','-fvisibility=hidden','-c',ROOT/'src'/f'{name}.c','-o',obj)
+            run(*common,'-fPIE','-fvisibility=hidden','-c',ROOT/'tests/reference'/f'{name}.c','-o',obj)
         run('ld','-m','elf_i386','-T',ROOT/'src/extension.ld',*objects,'-o',out/'extension.elf')
         reloc=subprocess.check_output(['readelf','-r',str(out/'extension.elf')],text=True)
         assert 'There are no relocations' in reloc,reloc

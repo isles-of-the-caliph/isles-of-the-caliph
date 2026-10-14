@@ -10,7 +10,7 @@ def main():
         (t/'preview_payload.h').write_text('static const unsigned char preview_payload[]={'+','.join(map(str,payload))+'};\n')
         exe=t/'test'
         subprocess.run(['gcc','-m32','-Os','-fno-pie','-no-pie','-ffreestanding','-fno-stack-protector','-nostdlib','-Wl,-e,_start',
-            '-I',str(ROOT/'src'),'-I',str(t),str(ROOT/'tests/test_extension.c'),'-o',str(exe)],check=True)
+            '-I',str(ROOT/'tests/reference'),'-I',str(t),str(ROOT/'tests/test_extension.c'),'-o',str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
     print('PASS: real extension relocation, RX/RW split, menu open/close, previous menu restore, missing/corrupt module fallback.')
 if __name__=='__main__':main()

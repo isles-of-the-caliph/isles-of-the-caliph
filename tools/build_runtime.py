@@ -3,6 +3,7 @@
 from pathlib import Path
 import json,struct,subprocess,tempfile,hashlib
 import help_text
+from rust_build import compile_runtime, verify_position_independent
 ROOT=Path(__file__).resolve().parents[1]
 def run(*args):subprocess.run(list(map(str,args)),check=True)
 def symbols(path):return {s[2]:int(s[0],16) for line in subprocess.check_output(['nm',str(path)],text=True).splitlines() if len(s:=line.split())==3}
@@ -10,22 +11,22 @@ def build():
  help_text.build_intro()
  out=ROOT/'build/runtime';out.mkdir(parents=True,exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='isles-runtime-') as td:
-  t=Path(td);common=['gcc','-m32','-march=i686','-Os','-DISLES_RUNTIME','-fno-jump-tables','-fno-tree-switch-conversion','-fno-stack-protector','-ffreestanding','-fno-asynchronous-unwind-tables','-fno-unwind-tables']
-  run(*common,'-fno-pic','-fno-pie','-c',ROOT/'src/runtime_loader.c','-o',t/'loader.o')
+  t=Path(td)
+  compile_runtime(out/'loader.a', loader=True)
   run('as','--32',ROOT/'src/runtime_entry.S','-o',t/'entry.o')
-  run('ld','-m','elf_i386','-Ttext=0x196000','-e','extension_entry',t/'entry.o',t/'loader.o','-o',out/'loader.elf')
+  run('ld','-m','elf_i386','-Ttext=0x196000','-e','extension_entry','--gc-sections','-u','runtime_rebind',t/'entry.o',out/'loader.a','-o',out/'loader.elf')
   run('objcopy','-O','binary','--only-section=.text',out/'loader.elf',out/'loader.bin')
   assert len((out/'loader.bin').read_bytes())<0x600
   sections=subprocess.check_output(['objdump','-h',str(out/'loader.elf')],text=True)
   assert '.rodata' not in sections and '.data ' not in sections
-  objects=[]
-  for name in ['native_runtime','controller','mod_menu','mod_rules','native_profile','profile_codec','native_actions','native_options','enemy_catalog','native_spawn']:
-   obj=t/f'{name}.o';objects.append(obj)
-   run(*common,'-fPIE','-fvisibility=hidden','-c',ROOT/'src'/f'{name}.c','-o',obj)
-  run('ld','-m','elf_i386','-T',ROOT/'src/runtime.ld',*objects,'-o',out/'runtime.elf')
+  compile_runtime(t/'runtime.a')
+  run('ld','-m','elf_i386','--gc-sections','--exclude-libs','ALL','--emit-relocs','-u','isles_native_init','-u','isles_native_event','-u','rebind','-T',ROOT/'src/runtime.ld',t/'runtime.a','-o',out/'runtime.elf')
+  verify_position_independent(out/'runtime.elf')
   assert 'There are no relocations' in subprocess.check_output(['readelf','-r',str(out/'runtime.elf')],text=True)
   run('objcopy','-O','binary',out/'runtime.elf',out/'runtime.raw')
   syms=symbols(out/'runtime.elf');loader=symbols(out/'loader.elf')
+  for name in ['profile','menu']:
+   syms[name]=next(value for symbol,value in syms.items() if symbol.endswith(f'{len(name)}{name}'))
   raw=(out/'runtime.raw').read_bytes();data=bytearray(64)+raw
   struct.pack_into('<7I',data,0,0x49534c32,2,0,syms['isles_native_frame'],0,syms['rebind'],syms['isles_native_init'])
   struct.pack_into('<I',data,44,syms['isles_native_event'])

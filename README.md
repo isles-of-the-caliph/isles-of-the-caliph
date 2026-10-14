@@ -12,9 +12,12 @@ This repository is the development source of truth, moved out of the game instal
 - [Artwork](docs/ARTWORK.md): optional local background and distribution boundaries.
 - [Agent instructions](AGENTS.md) and [AI tooling context](ai-docs/README.md).
 
-Quick build on x86 Linux with Python 3.9+, GCC with 32-bit support, and GNU binutils:
+The current runtime and loader are written in Rust. Original C implementations remain under `tests/reference/` for regression comparisons. The installer remains Python.
+
+Quick build on x86 Linux with the pinned Rust toolchain, Python 3.9+, GCC with 32-bit support, and GNU binutils:
 
 ```sh
+rustup show
 python3 tools/build.py test
 python3 tools/test_runtime.py
 python3 tools/package_release.py
