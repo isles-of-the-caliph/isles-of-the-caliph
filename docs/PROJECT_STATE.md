@@ -1,4 +1,10 @@
-# Project state — October 13, 2026
+# Project state
+
+## 0.1.21-alpha — public builds
+
+The Linux and Windows installers embed the corresponding release or debug mod. The Linux package includes the GUI and CLI. The Windows package includes the native CLI. Pull requests run game-independent tests. Published releases build the tagged source and attach both flavors for both platforms. Licensed-game verification stays local. See [README.md](../README.md) for commands and outputs.
+
+## October 13, 2026
 
 ## Live desktop and monitor scaling — October 14, 2026
 

@@ -5,9 +5,21 @@ use serde::Deserialize;
 pub const STREAM: usize = 0xf0a4;
 const SCRIPT_SIZE: usize = 6_528_000;
 const CORE: &[u8] = include_bytes!("../../build/runtime/core.bin");
-// Public native installers must never embed a developer runtime. Debug testing
-// uses the explicitly named Python runtime package.
-const _: () = assert!(CORE[48] == 0 && CORE[49] == 0 && CORE[50] == 0 && CORE[51] == 0);
+// Reject stale payloads when switching flavors in the shared build directory.
+const _: () = {
+    let marker = u32::from_le_bytes([CORE[48], CORE[49], CORE[50], CORE[51]]);
+    let expected = if cfg!(feature = "debug-tools") {
+        u32::from_le_bytes(*b"DBG1")
+    } else {
+        0
+    };
+    assert!(marker == expected, "installer and mod build flavors differ");
+};
+pub const FLAVOR: &str = if cfg!(feature = "debug-tools") {
+    "debug"
+} else {
+    "production"
+};
 const PATCHES: &[u8] = include_bytes!("../../build/runtime/patches.json");
 const NATIVE_PATCHES: &[u8] = include_bytes!("../../build/runtime/native-patches.json");
 const NATIVE: &[u8] = include_bytes!("../../tools/native-move.json");

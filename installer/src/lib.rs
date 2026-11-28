@@ -191,7 +191,7 @@ pub fn manage(action: &str, root: &Path) -> Result<()> {
         let metadata = State {
             version: env!("CARGO_PKG_VERSION").into(),
             flora_sha256: flora_hashes,
-            build_flavor: "production".into(),
+            build_flavor: payload::FLAVOR.into(),
             experiment: None,
             executable_sha256: digest(&executable),
             module_sha256: digest(&runtime),

@@ -514,7 +514,7 @@ pub unsafe extern "C" fn isles_menu_render(
         paint.context,
         454,
         ISLES_FOOTER_Y as i32,
-        b"v0.1.20 [Alpha]\0" as *const u8 as *const i8,
+        b"v0.1.21 [Alpha]\0" as *const u8 as *const i8,
         0,
         0,
     );

@@ -10,7 +10,7 @@ Run commands from the repository root. Runtime building needs no game copy or do
 - x86 Linux capable of executing 32-bit binaries. Host C tests also need the normal C development headers/libraries.
 - A supported user-owned game installation for installation and live testing; Linux/Proton is the tested platform.
 
-The standalone i386 tests are freestanding. A sandbox can still reject their system calls (SIGSYS). Run them in an environment allowing 32-bit execution; this is distinct from a failing assertion. Do not assume a native Windows build workflow exists.
+The standalone i386 tests are freestanding. A sandbox can still reject their system calls (SIGSYS). Run them in an environment allowing 32-bit execution; this is distinct from a failing assertion. The Windows installer job consumes these Linux-built mod files.
 
 ## Build and automated checks
 
@@ -86,7 +86,7 @@ cargo build --manifest-path installer/Cargo.toml --features gui --bin isles-laun
 python3 tools/package_installer.py linux --gui
 ```
 
-This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. Windows GUI work is paused at the user's request.
+This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. The public Windows download uses the CLI.
 
 The optional native GUI audio backend requires pkg-config and ALSA development files
 (alsa-lib-devel on Fedora, libasound2-dev on Debian/Ubuntu). Runtime playback uses
@@ -109,8 +109,7 @@ python3 tools/package_release.py --debug
 `tools/build_runtime.py --debug` builds without running tests. Both flavors
 use `build/runtime`, so build sequentially and package immediately. Debug ZIPs
 have a `-debug` suffix. Core header bytes 48–51 contain DBG1 for debug builds;
-production leaves them zero. Packaging rejects a flavor mismatch. The native
-installer refuses to embed a debug core; use the Python installer for debug ZIPs.
+production leaves them zero. Packaging rejects a flavor mismatch. Use `python3 tools/build_installer.py linux --gui --debug` for the native Linux debug installer. On Windows, use `py -3 tools/build_installer.py windows --debug` with the matching debug payload.
 For production, rebuild/test/package without `--debug`; all debug travel code,
 destination names and the fifth page are compiled out. Installation metadata
 records `build_flavor`. Do not replace a module while the game is running.

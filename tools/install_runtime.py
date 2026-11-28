@@ -126,7 +126,7 @@ def manage(action, root):
             install.write_atomic(help_backup, previous_help)
     previous_module = module.read_bytes() if module.exists() else None
     previous_state = state_path.read_bytes() if state_path.exists() else None
-    metadata = json.dumps(dict(version='0.1.20-alpha', build_flavor='debug' if module_data[48:52]==b'DBG1' else 'production', executable_sha256=install.digest(exe_data),
+    metadata = json.dumps(dict(version='0.1.21-alpha', build_flavor='debug' if module_data[48:52]==b'DBG1' else 'production', executable_sha256=install.digest(exe_data),
                                module_sha256=install.digest(module_data),
                                help_sha256=install.digest(updated_help) if updated_help else None, flora_sha256=flora_hashes), indent=2).encode()+b'\n'
     changes=flora_changes+[('isles.bin',previous_module,module_data),('RPG_001.exe',current,exe_data)]

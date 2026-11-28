@@ -12,10 +12,11 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--debug",action="store_true",help="Explicitly package a developer build")
+    parser.add_argument('--platform', choices=('linux','windows'), help='Label a platform download of the shared Windows game mod')
     args=parser.parse_args()
     if help_text.read_body(help_text.SOURCE)!=help_text.read_body(help_text.BUILT):
         raise ValueError('Introduction changed since build. Run tools/build_runtime.py first.')
-    owned=['LICENSE','README.txt','docs/BUILD.md','docs/RUST_PORT.md','docs/ARTWORK.md','docs/native-integration.txt','tools/install.py','tools/install_runtime.py',
+    owned=['LICENSE','README.md','README.txt','docs/BUILD.md','docs/RUST_PORT.md','docs/ARTWORK.md','docs/native-integration.txt','tools/install.py','tools/install_runtime.py',
            'tools/migrate_flora.py','tools/flora_assets.py','tools/assemble_runtime.py','tools/help_text.py','tools/native-move.json',
            'build/runtime/core.bin','build/runtime/patches.json','build/runtime/native-patches.json',
            'build/runtime/introduction.txt']
@@ -27,7 +28,10 @@ def main():
     if debug != args.debug:
         raise ValueError('Build flavor mismatch: rebuild with matching --debug (or omit it for production).')
     dest=ROOT/'dist';dest.mkdir(exist_ok=True)
-    archive=dest/('isles-of-the-caliph-0.1.20-alpha'+('-debug' if debug else '')+'.zip')
+    archive=dest/('isles-of-the-caliph-0.1.21-alpha'+('-debug' if debug else '')+'.zip')
+    if args.platform:
+        flavor = 'debug' if debug else 'release'
+        archive = dest / f'isles-mod-0.1.21-alpha-{args.platform}-x86_64-{flavor}.zip'
     contents={name:(ROOT/name).read_bytes() for name in owned}
     contents['SHA256SUMS.txt']=''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n'
                                       for name,data in sorted(contents.items())).encode()

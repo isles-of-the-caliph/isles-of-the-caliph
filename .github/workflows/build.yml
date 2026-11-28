@@ -1,0 +1,161 @@
+name: Build, test and package
+
+on:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mod:
+    name: Mod / ${{ matrix.flavor }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [release, debug]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install i386 development tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib binutils
+          rustup show active-toolchain
+      - name: Test and package the game mod
+        shell: bash
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+        run: |
+          flags=()
+          if [[ "$FLAVOR" == debug ]]; then
+            flags+=(--debug)
+            python3 tools/test_rust.py --debug
+          else
+            python3 tools/build.py test
+          fi
+          python3 tools/test_runtime.py "${flags[@]}"
+          python3 tools/test_flora.py
+          for platform in linux windows; do
+            python3 tools/package_release.py --platform "$platform" "${flags[@]}"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: payload-${{ matrix.flavor }}
+          path: |
+            build/runtime/core.bin
+            build/runtime/patches.json
+            build/runtime/native-patches.json
+            build/runtime/introduction.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mods-${{ matrix.flavor }}
+          path: dist/isles-mod-*
+          if-no-files-found: error
+
+  installer:
+    name: Installer / ${{ matrix.platform }} / ${{ matrix.flavor }}
+    needs: mod
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux, windows]
+        flavor: [release, debug]
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+          - platform: windows
+            runner: windows-2022
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: payload-${{ matrix.flavor }}
+          path: build/runtime
+      - uses: actions/download-artifact@v4
+        with:
+          name: mods-${{ matrix.flavor }}
+          path: dist
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: mods-${{ matrix.flavor }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: payload-${{ matrix.flavor }}
+          path: build/runtime
+      - name: Build, test and check the native downloads
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          FLAVOR: ${{ matrix.flavor }}
+          PYTHONUTF8: '1'
+        run: |
+          options=(--test)
+          gui=()
+          if [[ "$PLATFORM" == linux ]]; then gui+=(--gui); fi
+          if [[ "$FLAVOR" == debug ]]; then options+=(--debug); fi
+          python tools/build_installer.py "$PLATFORM" "${options[@]}" "${gui[@]}"
+          python tools/test_downloads.py "$PLATFORM" "$FLAVOR" "${gui[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}-${{ matrix.flavor }}
+          path: dist/isles-installer-*
+          if-no-files-found: error
+
+  publish:
+    name: Attach tested downloads
+    if: github.event_name == 'release'
+    needs: [mod, installer]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mods-*
+          path: downloads
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: downloads
+          merge-multiple: true
+      - name: Verify all eight downloads and attach them
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd downloads
+          shopt -s nullglob
+          for component in mod installer; do
+            for platform in linux windows; do
+              for flavor in release debug; do
+                archives=(isles-"$component"-*-"$platform"-x86_64-"$flavor".zip)
+                [[ ${#archives[@]} == 1 ]]
+                sha256sum --check "${archives[0]}.sha256"
+              done
+            done
+          done
+          gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" *.zip *.zip.sha256

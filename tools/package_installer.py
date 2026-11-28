@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +16,7 @@ TARGETS = {'linux': ('x86_64-unknown-linux-gnu', 'isles-installer'),
 def notices(target, gui=False):
     metadata = json.loads(subprocess.check_output([
         'cargo', 'metadata', '--manifest-path', str(ROOT / 'installer/Cargo.toml'),
-        '--locked', '--offline', '--format-version', '1', '--filter-platform', target, *( ['--features', 'gui'] if gui else [])], cwd=ROOT))
+        '--locked', '--format-version', '1', '--filter-platform', target, *( ['--features', 'gui'] if gui else [])], cwd=ROOT))
     nodes = {n['id']: n for n in metadata['resolve']['nodes']}
     reachable = set()
     pending = [metadata['resolve']['root']]
@@ -43,7 +44,7 @@ def notices(target, gui=False):
         if not licenses and package['name'] != 'quad-rand':
             raise ValueError(f"Missing dependency license: {package['name']}")
         texts.append(f"{package['name']} {package['version']} ({package['license']})\n{package.get('repository', '')}\n")
-        texts.extend(p.read_text() for p in licenses)
+        texts.extend(p.read_text(encoding="utf-8") for p in licenses)
         if package['name'] == 'miniquad-ply':
             texts.append((ROOT / 'installer/vendor/miniquad-ply/ISLES-PATCHES.md').read_text())
         if not licenses:
@@ -60,24 +61,45 @@ def notices(target, gui=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('platform', choices=TARGETS)
-    p.add_argument('--gui', action='store_true', help='Package the native Linux Ply GUI')
-    p.add_argument('--binary', type=Path, help='Explicit binary, e.g. a native Windows MSVC build')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--gui', action='store_true', help='Package just the launcher')
+    mode.add_argument('--bundle', action='store_true', help='Package the CLI and GUI together')
+    p.add_argument('--debug', action='store_true', help='Package a debug installer and debug runtime')
+    p.add_argument('--target', help='Exact Cargo target used to build the installer')
+    p.add_argument('--binary', type=Path, help='Override path for a single executable')
     args = p.parse_args()
-    target, name = TARGETS[args.platform]
-    if args.gui:
-        if args.platform != 'linux':
-            p.error('The GUI currently targets native Linux only')
-        name = 'isles-launcher'
-    binary = args.binary or ROOT / 'installer/target' / target / 'release' / name
-    if binary.is_symlink():
-        raise ValueError('Installer must be a regular file')
-    data = binary.read_bytes()
-    if not data.startswith(b'\x7fELF' if args.platform == 'linux' else b'MZ'):
-        raise ValueError('Unexpected executable format')
-    contents = {name: data, 'LICENSE': (ROOT / 'LICENSE').read_bytes(),
-                'README.md': (ROOT / 'installer/README.md').read_bytes(),
-                'THIRD_PARTY_NOTICES.txt': notices(target, args.gui)}
-    if args.gui:
+    target, cli = TARGETS[args.platform]
+    if args.platform == 'windows' and sys.platform == 'win32':
+        target = 'x86_64-pc-windows-msvc'
+    if args.target:
+        supported = {TARGETS[args.platform][0]}
+        if args.platform == 'windows':
+            supported.add('x86_64-pc-windows-msvc')
+        if args.target not in supported:
+            p.error('Target does not match the platform')
+        target = args.target
+    if args.binary and args.bundle:
+        p.error('--binary supports one executable at a time')
+    gui = args.gui or args.bundle
+    launcher = 'isles-launcher.exe' if args.platform == 'windows' else 'isles-launcher'
+    names = [cli, launcher] if args.bundle else [launcher if args.gui else cli]
+    profile = 'debug' if args.debug else 'release'
+    core = (ROOT / 'build/runtime/core.bin').read_bytes()
+    if len(core) < 64 or core[48:52] != (b'DBG1' if args.debug else bytes(4)):
+        raise ValueError('Package and runtime build flavors differ')
+    contents = {}
+    for name in names:
+        binary = args.binary or ROOT / 'installer/target' / target / profile / name
+        if binary.is_symlink() or not binary.is_file():
+            raise ValueError(f'Expected a regular executable at {binary}')
+        data = binary.read_bytes()
+        if not data.startswith(b'\x7fELF' if args.platform == 'linux' else b'MZ') or core not in data:
+            raise ValueError(f'{name} has the wrong format or embeds a different runtime')
+        contents[name] = data
+    contents.update({'LICENSE': (ROOT / 'LICENSE').read_bytes(),
+                     'README.md': (ROOT / 'installer/README.md').read_bytes(),
+                     'THIRD_PARTY_NOTICES.txt': notices(target, gui)})
+    if gui:
         contents['FONT-LICENSE.txt'] = (ROOT / 'installer/assets/FONT-LICENSE.txt').read_bytes()
         contents['ARTWORK.txt'] = (ROOT / 'installer/assets/ARTWORK.txt').read_bytes()
         contents['MUSIC.txt'] = (ROOT / 'installer/assets/MUSIC.txt').read_bytes()
@@ -86,12 +108,12 @@ def main():
     dest = ROOT / 'dist'
     dest.mkdir(exist_ok=True)
     stem = 'isles-launcher' if args.gui else 'isles-installer'
-    archive = dest / f'{stem}-0.1.20-alpha-{args.platform}-x86_64.zip'
+    archive = dest / f'{stem}-0.1.21-alpha-{args.platform}-x86_64-{profile}.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for entry, data in sorted(contents.items()):
             info = zipfile.ZipInfo(entry, (2026, 10, 14, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = (0o100755 if entry == name else 0o100644) << 16
+            info.external_attr = (0o100755 if entry in names else 0o100644) << 16
             z.writestr(info, data)
     archive.with_suffix('.zip.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + archive.name + '\n')
     print(archive)
