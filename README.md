@@ -60,13 +60,37 @@ Start with the desired mod build. The native installer embeds four generated fil
 | `patches.json` and `native-patches.json` | Changes to apply to the supported game |
 | `introduction.txt` | In-game introduction |
 
-**Linux x86_64.** Install `pkg-config` and the ALSA development package (`libasound2-dev` on Ubuntu or `alsa-lib-devel` on Fedora). The public bundle includes both the GUI and CLI.
+### Linux x86_64
+
+The GUI uses ALSA for the launcher's optional music. To compile it, install `pkg-config` and `libasound2-dev` on Ubuntu, or `pkgconf-pkg-config` and `alsa-lib-devel` in a Fedora development environment. Run `pkg-config --modversion alsa` in the shell you will use to build.
+
+On **Bazzite with the Freedesktop 26.08 SDK already installed**, you can use the SDK’s ALSA development files for a native build. If `pkg-config` reports that it cannot find `alsa.pc`, run these commands from the repository root in Bash. The linker directory exposes just the SDK's ALSA library to the host compiler.
 
 ```sh
+sdk_lib="$(flatpak info --show-location org.freedesktop.Sdk//26.08)/files/lib/x86_64-linux-gnu"
+mkdir -p build/alsa-link
+ln -sfn "$sdk_lib/libasound.so" build/alsa-link/libasound.so
+export PKG_CONFIG_PATH="$sdk_lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export LIBRARY_PATH="$PWD/build/alsa-link${LIBRARY_PATH:+:$LIBRARY_PATH}"
+pkg-config --modversion alsa
+```
+
+Build and test the native GUI and CLI together in the same shell. Use a release mod for this example.
+
+```sh
+python3 tools/build_runtime.py
 python3 tools/build_installer.py linux --gui --test
 ```
 
-**Windows x86_64.** Use a Windows checkout of the same revision, with Python, rustup and Visual Studio C++ Build Tools including the Windows SDK. Copy the four generated files from the Linux build into `build/runtime/`, or download the matching `payload-release` or `payload-debug` artifact from Actions and extract its files there. Run in PowerShell.
+For the command-line executable alone, build the release mod above, then run the following. This build can run on a Linux host with no ALSA development package.
+
+```sh
+cargo build --manifest-path installer/Cargo.toml --target x86_64-unknown-linux-gnu --release --locked --bin isles-installer
+```
+
+### Windows x86_64
+
+Use a Windows checkout of the same revision, with Python, rustup and Visual Studio C++ Build Tools including the Windows SDK. Copy the four generated files from the Linux build into `build/runtime/`, or download the matching `payload-release` or `payload-debug` artifact from Actions and extract its files there. Run in PowerShell.
 
 ```powershell
 py -3 tools/build_installer.py windows --test
@@ -80,9 +104,10 @@ To build both the mod and the native installer on Linux, run **`./build.sh relea
 
 Pull requests and manual runs build both flavors. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
 
-The full installation test requires a privately owned original `RPG_001.exe`. The following verifier compares the native and Python installers in disposable directories, including a repeat install, restore and checks for untouched save markers. Run it locally with the matching mod build and installer. Playtesting also requires a licensed game.
+The full installation test requires a privately owned original `RPG_001.exe`. The following verifier compares the native and Python installers in disposable directories, including a repeat install, restore and checks for untouched save markers. Replace the example path with your verified original executable. The example uses a release installer, so rebuild the release payload first if your last build was debug. To verify debug instead, use `tools/build_runtime.py --debug` and the installer in the `debug/` directory. Playtesting also requires a licensed game.
 
 ```sh
+python3 tools/build_runtime.py
 python3 tools/verify_rust_install.py \
   installer/target/x86_64-unknown-linux-gnu/release/isles-installer \
   /path/to/vanilla/RPG_001.exe
