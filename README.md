@@ -2,6 +2,24 @@
 
 An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.21-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
 
+## Features and changes
+
+| Feature or change | Why it was added |
+| --- | --- |
+| WASD and mouse look on foot, with adjustable sensitivity, pitch, inversion and speed | Walk, strafe and turn continuously while exploring. Switch free movement off for the original grid controls. |
+| Left-click to attack or use, right-click to block, and a dedicated **R** interaction key | Keep combat on the mouse and talk to someone or open a door without swinging a weapon. Levers trigger once per approach so they stay in the chosen position. Press **R** again to operate one from the same spot. |
+| Clickable menus and inventory, drag-to-pan local maps, and **F8** cursor release | Use the pointer for buying items and navigating maps. F8 and Alt-Tab let you return to the desktop when the game captures the mouse. |
+| Stack counts, equipment-quality borders and backpack auto-sort (**Z**) | See quantities and compare gear at a glance. Sorting keeps equipped items in place and leaves merchant stock in its original order. |
+| **Save And Apply** for display settings, immediate volume adjustments and a message-log encoding fix | Try window, scan-line and audio settings during play, and read messages that previously displayed garbled characters. |
+| **F6** settings and per-character profiles | Keep controls, unlocks and penalties with the character that earned them. Save-as carries that character’s profile to the new slot. |
+| Rebindable flight and lighting shortcuts, time-of-day controls and minimap placement | Reach a viewpoint, inspect a dark area or change the sun’s position. The default minimap placement hides duplicate geometry from the world view. |
+| **Flora Faces Player** toggle | Choose between the original camera-facing scenery and plants and rocks that keep their orientation as you circle them. The installer generates the alternate models from the player’s own game files. |
+| Optional HP, stamina and silver boosts, plus **Cleanse Ailments** | Recover from a setback with a visible cost. Each successful use normally adds one minute of half-speed movement, capped at 15 minutes. The timer advances during active play. |
+| Enemy spawning after a credited defeat, and god mode after an ending recorded by the mod | Revisit encounters you have already beaten and experiment after finishing the game. Each character earns its own unlocks. |
+| **Debug Trips** in debug builds | Jump to the arrival point of any of eight cities to test a change without replaying the route. |
+| Linux launcher with Steam library detection, folder browsing and a status indicator | Find a Proton installation across Steam libraries and see whether it needs patching, repair or removal before changing any files. |
+| Verified installation, integrity checks and restoration | Detect unsupported or changed files before patching, keep a verified original backup and let players remove the mod while retaining their saves. |
+
 ## Downloads
 
 Choose your operating system and **release** for normal play. **Debug** adds the F6 Debug Trips page for travel testing. Both operating systems use the same 32-bit Windows game mod. On Linux, Steam runs the game under Proton and the installer runs natively.
@@ -60,7 +78,7 @@ To build both the mod and the native installer on Linux, run **`./build.sh relea
 
 ## Tests and GitHub releases
 
-Pull requests and manual runs build both flavors. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. The Windows and Linux jobs exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
+Pull requests and manual runs build both flavors. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
 
 The full installation test requires a privately owned original `RPG_001.exe`. The following verifier compares the native and Python installers in disposable directories, including a repeat install, restore and checks for untouched save markers. Run it locally with the matching mod build and installer. Playtesting also requires a licensed game.
 
@@ -70,7 +88,7 @@ python3 tools/verify_rust_install.py \
   /path/to/vanilla/RPG_001.exe
 ```
 
-Publishing a GitHub release or prerelease triggers a fresh build of its tag. After the checks pass, Actions attaches eight ZIPs and their SHA-256 files, covering mod and installer, Linux and Windows, and release and debug. Use a tag matching the version in the source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
+Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.21` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
 
 ## Credits and license
 

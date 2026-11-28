@@ -10,7 +10,29 @@ permissions:
   contents: read
 
 jobs:
+  select:
+    name: Select builds
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.select.outputs.build }}
+    steps:
+      - id: select
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          build=true
+          numeric_tag='^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$'
+          if [[ "$EVENT" == release && ! "$TAG" =~ $numeric_tag ]]; then
+            build=false
+            echo "Skipping release with a tag outside vX.Y.Z"
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   mod:
+    needs: select
+    if: needs.select.outputs.build == 'true'
     name: Mod / ${{ matrix.flavor }}
     runs-on: ubuntu-24.04
     strategy:
@@ -46,6 +68,7 @@ jobs:
           for platform in linux windows; do
             python3 tools/package_release.py --platform "$platform" "${flags[@]}"
           done
+          cmp dist/isles-mod-*-linux-x86_64-"$FLAVOR".zip dist/isles-mod-*-windows-x86_64-"$FLAVOR".zip
       - uses: actions/upload-artifact@v4
         with:
           name: payload-${{ matrix.flavor }}
@@ -95,14 +118,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev
-      - uses: actions/download-artifact@v4
-        with:
-          name: mods-${{ matrix.flavor }}
-          path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: payload-${{ matrix.flavor }}
-          path: build/runtime
       - name: Build, test and check the native downloads
         shell: bash
         env:
@@ -147,6 +162,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          mkdir release-assets
           cd downloads
           shopt -s nullglob
           for component in mod installer; do
@@ -154,8 +170,13 @@ jobs:
               for flavor in release debug; do
                 archives=(isles-"$component"-*-"$platform"-x86_64-"$flavor".zip)
                 [[ ${#archives[@]} == 1 ]]
-                sha256sum --check "${archives[0]}.sha256"
+                zip=${archives[0]}
+                sha256sum --check "$zip.sha256"
+                asset="isles-$component-$RELEASE_TAG-$platform-x86_64-$flavor.zip"
+                cp -- "$zip" "../release-assets/$asset"
               done
             done
           done
-          gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" *.zip *.zip.sha256
+          cd ../release-assets
+          for asset in *.zip; do sha256sum "$asset" > "$asset.sha256"; done
+          gh release upload "$RELEASE_TAG" *.zip *.zip.sha256 --repo "$GITHUB_REPOSITORY" --clobber
