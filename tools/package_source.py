@@ -4,12 +4,12 @@ from pathlib import Path
 import hashlib, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    files=[ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'AGENTS.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
+    files=[ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
     patterns={'src':('*.rs','*.S','*.ld'),'tests':('*.c','*.h'),
               'installer':('Cargo.toml','Cargo.lock','README.md'), 'installer/src':('*.rs',),
               'installer/tests':('*.rs',), 'installer/licenses':('MPL-2.0.txt','dasp_sample-MIT.txt'), 'installer/assets':('GameArial-Regular.ttf','FONT-LICENSE.txt','ember-caravan.png','ARTWORK.txt','ember-tide.ogg','MUSIC.txt'),
               'tests/reference':('*.c','*.h'),'tests/freestanding':('*.h',),
-              'tools':('*.py','baseline.json','native-move.json','resource-hooks.json','flora-hooks.json'),'docs':('*.txt','*.md'),'ai-docs':('*.md',)}
+              'tools':('*.py','baseline.json','native-move.json','resource-hooks.json','flora-hooks.json'),'docs':('*.txt','*.md')}
     for folder,globs in patterns.items():
         for pattern in globs:files.extend((ROOT/folder).glob(pattern))
     manifest=ROOT/'installer/vendor-files.txt'

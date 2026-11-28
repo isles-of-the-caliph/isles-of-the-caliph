@@ -1,14 +1,13 @@
 # Isles of the Caliph
 
-An unofficial quality-of-life mod for **Islands of the Caliph**. Current development version: **0.1.20-alpha**. Supports Steam build **20356265**, game **1.3.4**. MIT applies to the mod code, not the original game or third-party artwork.
+An unofficial quality-of-life mod for **Islands of the Caliph**. Current development version: **0.1.20-alpha**. Supports Steam build **20356265**, game **1.3.4**. manghi initiated and produced the mod. ChatGPT wrote the code under manghi’s direction. The MIT license covers the project’s original code. Bundled dependencies and the launcher font retain their own licenses.
 
 - [Player instructions](README.txt): installation, controls, features, saves, and removal.
 - [Build and test](docs/BUILD.md): toolchain, commands, outputs, local installation.
 - [Project state](docs/PROJECT_STATE.md): implemented behavior, validation, limits.
 - [Architecture](docs/ARCHITECTURE.md): runtime, patching, persistence, and UI.
-- [Distribution and deployment](docs/DISTRIBUTION.md): package contents and release checklist.
 - [Artwork](docs/ARTWORK.md): optional local background and distribution boundaries.
-- [Agent instructions](AGENTS.md) and [AI tooling context](ai-docs/README.md).
+
 
 The current runtime and loader are written in Rust. Original C implementations remain under `tests/reference/` for regression comparisons. A native Rust installer and Linux Ply GUI are available alongside the Python installer. See [native installer and GUI](installer/README.md).
 

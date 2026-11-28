@@ -161,9 +161,8 @@ they are not the Isles runtime installer. Runtime building needs no game copy.
 
 DISTRIBUTION / GITHUB
 Publish this project directory only, never the parent game installation.
-The standalone code repository is the source of truth. See docs/BUILD.md and
-docs/DISTRIBUTION.md for the release workflow. Attach
-isles-of-the-caliph-0.1.20-alpha.zip and its SHA-256 file to a GitHub prerelease.
+The standalone code repository is the source of truth. See README.md for builds,
+automated checks and release downloads.
 The release ZIP contains mod code, offset/hash metadata, installer and license.
 It does NOT contain the game executable, assets, decoded script, player saves,
 or the locally assembled isles.bin. Installation extracts the native movement

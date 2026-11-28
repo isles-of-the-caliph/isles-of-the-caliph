@@ -73,7 +73,7 @@ To remove the mod:
 python3 tools/install_runtime.py restore "/absolute/path/to/Islands of the Caliph"
 ```
 
-Restore retains saves and mod profiles. Back up complete save slots, including Isles.dat. Use copied saves for live automation; see `../ai-docs/LIVE_TESTING.md`.
+Restore retains saves and mod profiles. Back up complete save slots, including Isles.dat. Use disposable copies of saves for any gameplay automation.
 
 Legacy `tools/build.py build`, `tools/install.py`, preview tools and `verify_install.py` support historical controller/pilot work. Do not use them instead of the runtime release tools above.
 

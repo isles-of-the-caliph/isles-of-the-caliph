@@ -21,3 +21,8 @@ __pycache__/
 /target/
 
 /installer/target/
+
+# Local design studies and maintainer working notes.
+/design/
+/ai-docs/
+/AGENTS.md

@@ -112,7 +112,7 @@ Most recent isolated audio session was closed; custom path removed; production s
 - Version strings are repeated in code, packagers, installer metadata, docs and introduction. Centralizing version/release metadata is a next-phase task.
 - No CI, GitHub release automation, supported-platform matrix, or upgrade compatibility matrix has been established. Existing older ZIPs are not proof of current release contents.
 
-See DISTRIBUTION.md for the release worklist. `native-integration.txt` preserves historical implementation evidence; this document supersedes its older sizes, hashes and pending-status statements.
+See README.md for the current release workflow. `native-integration.txt` preserves historical implementation evidence; this document supersedes its older sizes, hashes and pending-status statements.
 
 ## Standalone repository migration validation
 
