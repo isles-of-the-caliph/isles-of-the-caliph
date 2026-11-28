@@ -18,7 +18,12 @@ void _start(void) {
     for(int i=1;i<9;i++) {
         values[i]=1024;
         int kind=i<5 ? (i==2 || i==4) : i-3;
+#ifdef ISLES_RUST_FIXTURE
+        CHECK(rebind(base,0,kind)==(i==1?0:1024));
+        if(i==1)CHECK(rebind(base,1024,kind)==0); /* R cannot activate attack */
+#else
         CHECK(rebind(base,0,kind)==1024);
+#endif
         values[0]=0; CHECK(rebind(base,0,kind)==0); values[0]=1024;
         values[i]=0;
     }

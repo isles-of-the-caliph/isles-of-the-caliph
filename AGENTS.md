@@ -36,6 +36,8 @@ A matching installed file does not prove the running game loaded it. Avoid repla
 
 ## Distribution
 
+For every future completed bug-fix or feature patch, increment the patch version before building/installing or packaging it (for example, 0.1.3-alpha -> 0.1.4-alpha). This is a user requirement, including local-only updates. Use one new version per delivered patch, not per file edit or test rebuild. Keep Cargo manifests/lockfiles, runtime/UI labels, introduction, installer metadata, package filenames and current release documentation consistent. Preserve historical version references and compatibility/repair signatures. Record the changes and validation under the new version; never reuse a delivered version for a subsequent changed patch.
+
 Keep proprietary executables, decoded scripts, extracted routines/assets, player saves, local recordings/screenshots, and assembled isles.bin out of source and release archives. The installer extracts its native fallback locally from the player's verified game. Use explicit package allowlists; audit changes to them.
 
 Do not include the optional reference-derived floral artwork under the MIT license. The repository uses the native-art fallback; see `docs/ARTWORK.md`. Do not copy the parent Steam directory into Git. Never read unrelated credentials from the developer's home/code directories.

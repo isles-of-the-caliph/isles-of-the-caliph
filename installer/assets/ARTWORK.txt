@@ -1,0 +1,10 @@
+Ember Caravan background
+
+ember-caravan.png was generated with the built-in image_gen tool from the
+project's generated Ember Caravan theme mockup, selected by the user.
+It contains no extracted game artwork, text, status indicators or controls.
+The title, version and all controls are drawn live by the Rust launcher.
+The background is embedded into the standalone GUI executable.
+
+Generation prompt:
+Use case: precise-object-edit / UI background asset. Edit the supplied Ember Caravan installer mockup into a production background texture. Preserve its wide 2.22:1 canvas, dark burgundy / burnt copper / amber pixel-art style, thin carved geometric outer border, left coastal fortress and palms, right island fortress, distant lateen sailboat, setting sun and sea. Remove ALL letters, numbers and text completely, including title, version, directory label, path, status and button labels. Remove ALL boxes/panels/buttons, their borders and fills in the lower half; replace their areas with a continuous very dark burgundy lightly dithered surface matching the surroundings. No UI controls whatsoever. Preserve only the outer ornamental border and the scenic header. The scenic header should occupy the upper 47 percent of the canvas with a straight quiet transition into the dark lower area. Keep the central upper sky behind where the title was dark, uncluttered burgundy with no bright features, so live cream title text can later overlay it. Keep scenery concentrated on left and right edges, center clear. Outer border narrow, inside the outer 3 percent. The lower 53 percent must be essentially empty and dark for live UI to be rendered later. No typography, no symbols resembling text, no watermark, no people. Deliberate crisp pixel-art clusters, suitable for nearest-neighbor scaling to a 640x288 desktop utility.

@@ -7,12 +7,15 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = 'i586-unknown-linux-gnu'  # x87 floating point, matching the native engine
 
-def compile_runtime(destination, *, loader=False, modules=None):
+def compile_runtime(destination, *, loader=False, modules=None, debug=False):
     command = [os.environ.get('RUSTC', 'rustc'), '--edition=2021',
                '--crate-name', 'isles_loader' if loader else 'isles_runtime',
                '--crate-type=staticlib', '--target', TARGET,
+               '--remap-path-prefix', str(ROOT) + '=.',
                '-C', 'opt-level=z', '-C', 'panic=abort', '-C', 'codegen-units=1',
                '-C', 'lto=fat', '-C', 'jump-tables=no', '-C', 'relocation-model=' + ('static' if loader else 'pie')]
+    if debug and not loader:
+        command += ['--cfg', 'feature="debug-tools"']
     if loader:
         command += ['--cfg', 'feature="loader"']
     if modules is None:

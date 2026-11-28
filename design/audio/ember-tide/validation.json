@@ -1,0 +1,14 @@
+{
+  "title": "Ember Tide",
+  "bpm": 80,
+  "bars": 16,
+  "duration_seconds": 48.0,
+  "sample_rate": 48000,
+  "channels": 2,
+  "loop_start_frame": 0,
+  "loop_end_frame_exclusive": 2304000,
+  "peak_dbfs": -2.0001827379579966,
+  "boundary_step_dbfs": -74.74597369152148,
+  "sha256": "80a0f2fc630434c00df57abcde330b560ab40fc129a141e5fd17fe4016837496",
+  "composition": "Original melody, harmony, arrangement and synthesized instruments. No reference audio or samples used."
+}

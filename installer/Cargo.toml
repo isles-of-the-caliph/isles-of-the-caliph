@@ -1,0 +1,46 @@
+[package]
+name = "isles-installer"
+version = "0.1.20-alpha"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Separate host application: the injected runtime uses a different target/profile.
+[workspace]
+
+[[bin]]
+name = "isles-installer"
+path = "src/main.rs"
+
+[[bin]]
+name = "isles-launcher"
+path = "src/gui.rs"
+required-features = ["gui"]
+
+[features]
+gui = ["dep:ply-engine", "dep:rfd", "dep:rodio"]
+
+[dependencies]
+rodio = { version = "0.21.1", default-features = false, features = ["playback", "vorbis"], optional = true }
+ply-engine = { version = "1.1.1", default-features = false, features = ["text-styling"], optional = true }
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_System_Registry"] }
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+[patch.crates-io]
+miniquad-ply = { path = "vendor/miniquad-ply" }
+
+[[example]]
+name = "windows_dpi_probe"
+required-features = ["gui"]

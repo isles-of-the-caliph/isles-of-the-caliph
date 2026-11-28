@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Exercise compiled runtime against an isolated engine fixture, without a game copy."""
 from pathlib import Path
-import struct,json,subprocess,tempfile
+import argparse,struct,json,subprocess,tempfile
 from build_runtime import build,ROOT
 
 def main():
- build();out=ROOT/'build/runtime'
+ p=argparse.ArgumentParser();p.add_argument('--debug',action='store_true')
+ debug=p.parse_args().debug
+ build(debug=debug);out=ROOT/'build/runtime'
  data=bytearray((out/'core.bin').read_bytes());data.extend(bytes(32768-len(data)))
  # Private mock for native move_me; no original game bytes are embedded.
  native=bytearray(0x2504);native[0]=0x55;native[4]=0xe8;native[12:14]=b'\x81\xeb';data.extend(native)
@@ -17,6 +19,7 @@ def main():
   t=Path(td);(t/'preview_payload.h').write_text('static const unsigned char preview_payload[]={'+','.join(map(str,data))+'};\n')
   syms=json.loads((out/'symbols.json').read_text());(t/'runtime_symbols.h').write_text('\n'.join(f'#define R_{name} {syms[name]}' for name in ['profile','menu'])+'\n')
   source=(ROOT/'tests/test_runtime.c').read_text().replace('#include "extension_loader.c"', '#include "rust_loader_bridge.h"')
+  if debug: source = '#define ISLES_DEBUG_TRAVEL\n' + source
   (t/'test_runtime.c').write_text(source)
   exe=t/'test'
   subprocess.run(['gcc','-m32','-Os','-fno-pie','-no-pie','-ffreestanding','-fno-stack-protector','-nostdlib','-Wl,-e,_start','-I',str(ROOT/'tests/reference'),'-I',str(t),'-I',str(ROOT/'tests'),str(t/'test_runtime.c'),str(out/'loader.a'),'-o',str(exe)],check=True)

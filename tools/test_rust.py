@@ -11,7 +11,7 @@ def run(*args):
     subprocess.run([str(a) for a in args], check=True)
 
 
-def test():
+def test(debug=False):
     with tempfile.TemporaryDirectory(prefix='isles-rust-tests-') as td:
         out = Path(td)
         groups = [
@@ -20,13 +20,17 @@ def test():
              ['mod_rules', 'profile_codec', 'mod_menu', 'enemy_catalog', 'native_actions']),
             (['native_options'], ['native_options']),
             (['native_profile'], ['mod_rules', 'profile_codec', 'native_profile']),
-            (['native_lifecycle'], ['native_runtime', 'native_options', 'mod_rules', 'enemy_catalog', 'repeat']),
+            (['native_lifecycle'], ['native_runtime', 'levers', 'inventory', 'native_options', 'mod_rules', 'enemy_catalog', 'repeat']),
             (['native_spawn'], ['native_spawn']),
+            (['levers'], ['levers']),
+            (['inventory'], ['inventory', 'native_runtime', 'levers', 'repeat']),
             (['rebind', 'menu', 'movement', 'interaction', 'stairs'], ['controller', 'mod_rules']),
         ]
+        if debug:
+            groups = [(['debug_travel'], ['debug_travel', 'mod_menu', 'mod_rules', 'enemy_catalog'])]
         for names, modules in groups:
             archive = out / (names[0] + '.a')
-            compile_runtime(archive, modules=modules)
+            compile_runtime(archive, modules=modules, debug=debug)
             for name in names:
                 source = (ROOT / 'tests' / f'test_{name}.c').read_text()
                 source = re.sub(r'^#include "[^"\n]+\.c"\n', '', source, flags=re.M)
@@ -34,7 +38,7 @@ def test():
                     source = source.replace('#include "repeat.h"',
                         'typedef struct {unsigned last,interval;int active,target;} IslesRepeat;\n'
                         'int isles_repeat_poll(IslesRepeat *,unsigned,int,int,int,int);')
-                if name in ['repeat','rules','profile','mod_menu','native_actions','parity']:
+                if name in ['repeat','rules','profile','mod_menu','native_actions','parity','inventory','levers','debug_travel']:
                     source = source.replace('int main(void)', 'int test_main(void)')
                     source += '\nvoid _start(void){int code=test_main();__asm__ volatile("int $0x80"::"a"(1),"b"(code));__builtin_unreachable();}\n'
                 prefix = '#define ISLES_LIFECYCLE_FIXTURE\n' if name == 'native_lifecycle' else ''
@@ -61,4 +65,7 @@ def test():
                 print('PASS: Rust', name, flush=True)
 
 if __name__ == '__main__':
-    test()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--debug", action="store_true")
+    test(debug=parser.parse_args().debug)

@@ -3,8 +3,16 @@
 #include "profile_codec.h"
 int main(void){
     IslesProfile p,out,sentinel;unsigned char bytes[ISLES_PROFILE_BYTES];
-    isles_defaults(&p,0x12345678,0xaabbccdd);p.penalty_ms=123456;isles_defeat(&p,127,1);
+    isles_defaults(&p,0x12345678,0xaabbccdd);assert(!(p.settings.features&128));
+#ifdef ISLES_RUST_FIXTURE
+    p.settings.features|=128;
+#endif
+    p.penalty_ms=123456;isles_defeat(&p,127,1);
     assert(isles_encode(&p,bytes));assert(isles_decode(&out,bytes,sizeof bytes,p.profile_id_lo,p.profile_id_hi));
+
+#ifdef ISLES_RUST_FIXTURE
+    assert(out.settings.features&128);
+#endif
     assert(out.penalty_ms==123456 && isles_can_spawn(&out,127));assert(!out.completed);
     assert(!isles_decode(&out,bytes,sizeof bytes,9,8));
     for(unsigned n=0;n<sizeof bytes;n++)assert(!isles_decode(&out,bytes,n,p.profile_id_lo,p.profile_id_hi));

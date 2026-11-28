@@ -13,8 +13,14 @@
 
 #[cfg(not(feature = "loader"))]
 pub mod controller;
+#[cfg(all(feature = "debug-tools", not(feature = "loader")))]
+pub mod debug_travel;
 #[cfg(not(feature = "loader"))]
 pub mod enemy_catalog;
+#[cfg(not(feature = "loader"))]
+pub mod inventory;
+#[cfg(not(feature = "loader"))]
+pub mod levers;
 #[cfg(not(feature = "loader"))]
 pub mod mod_menu;
 #[cfg(not(feature = "loader"))]

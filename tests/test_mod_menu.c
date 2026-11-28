@@ -1,8 +1,8 @@
 #include <assert.h>
 #include <string.h>
 #include "mod_menu.h"
-static int draws,hud_check,offset_seen;
-static void text(void *c,int x,int y,const char *s,int sel,int dis){(void)c;(void)x;(void)y;(void)sel;(void)dis;assert(strlen(s)<96);if(hud_check){assert(x==580 && y==253 && strlen(s)==5 && s[2]==':');}if(strstr(s,"(+23)"))offset_seen=1;draws++;}
+static int draws,hud_check,offset_seen,flora_on,flora_off;
+static void text(void *c,int x,int y,const char *s,int sel,int dis){(void)c;(void)x;(void)y;(void)sel;(void)dis;assert(strlen(s)<96);if(hud_check){assert(x==580 && y==253 && strlen(s)==5 && s[2]==':');}if(strstr(s,"(+23)"))offset_seen=1;if(strstr(s,"Flora Faces Player: On"))flora_on++;if(strstr(s,"Flora Faces Player: Off"))flora_off++;draws++;}
 static void bg(void *c,int x,int y,int w,int h){(void)c;(void)x;(void)y;(void)w;(void)h;}
 int main(void){
     IslesProfile p;IslesMenu m={0};IslesResources r={99,100,99,100,0};
@@ -36,7 +36,17 @@ int main(void){
     isles_menu_render(&m,&p,paint);assert(offset_seen);
     m.row=4;assert(isles_menu_activate(&m,&p,&r,1).value==23*60+37);
     for(int page=0;page<4;page++){m.page=page;isles_menu_render(&m,&p,paint);}
-    m.page=ISLES_WORLD;m.row=4;isles_menu_move(&m,1);assert(m.row==8);
+    m.page=ISLES_WORLD;m.row=4;isles_menu_move(&m,1);
+#ifdef ISLES_RUST_FIXTURE
+    assert(m.row==5 && isles_menu_hit(&m,83,ISLES_ROW_Y+5*18)==5);
+    assert(!(p.settings.features&128));flora_on=flora_off=0;isles_menu_render(&m,&p,paint);assert(flora_on==1 && !flora_off);
+    assert(isles_menu_activate(&m,&p,&r,1).kind==ISLES_SAVE_SETTINGS && (p.settings.features&128));
+    isles_menu_render(&m,&p,paint);assert(flora_off==1);
+    assert(isles_menu_activate(&m,&p,&r,-1).kind==ISLES_SAVE_SETTINGS && !(p.settings.features&128));
+    isles_menu_move(&m,1);assert(m.row==8);isles_menu_move(&m,-1);assert(m.row==5);
+#else
+    assert(m.row==8);
+#endif
     isles_menu_move(&m,-1);assert(m.row==4);
     m.page=ISLES_ASSISTANCE;m.row=4;isles_menu_move(&m,1);assert(m.row==8);
     m.page=ISLES_ENEMIES;m.row=1;isles_menu_move(&m,1);assert(m.row==8);

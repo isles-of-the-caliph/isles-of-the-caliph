@@ -1,4 +1,4 @@
-use crate::shortcuts::{isles_shortcuts, Shortcut};
+use crate::shortcuts::isles_shortcuts;
 use crate::types::*;
 // Rust port of the verified 1.3.4 adapter. Engine calls run on the game thread.
 extern "C" {
@@ -11,6 +11,8 @@ extern "C" {
 }
 
 pub const ISLES_MINIMAP_BELOW: IslesFeature = 64;
+// Inverted for compatibility: existing profiles retain normal billboards.
+pub const ISLES_FIXED_FLORA: IslesFeature = 128;
 pub const ISLES_LIGHTING: IslesFeature = 32;
 pub const ISLES_FLIGHT: IslesFeature = 16;
 pub const ISLES_CURSOR_CAPTURE: IslesFeature = 8;
@@ -44,7 +46,9 @@ pub const ISLES_WORLD: IslesPage = 1;
 pub const ISLES_CONTROLS: IslesPage = 0;
 
 pub const ISLES_CATALOG_COUNT: i32 = 15;
+const PAGE_COUNT: i32 = 4 + cfg!(feature = "debug-tools") as i32;
 
+#[inline(never)]
 unsafe extern "C" fn copy(mut out: *mut i8, mut s: *const i8) {
     loop {
         let fresh0 = s;
@@ -57,38 +61,36 @@ unsafe extern "C" fn copy(mut out: *mut i8, mut s: *const i8) {
         }
     }
 }
+#[inline(never)]
 unsafe extern "C" fn number(mut out: *mut i8, mut n: i32) {
-    let mut tmp: [i8; 12] = [0; 12];
-    let mut i: i32 = 0;
+    // A u32 has at most ten digits. Build backwards in a fixed stack buffer;
+    // the pointer remains in bounds even for i32::MIN.
+    let mut digits = [0_i8; 11];
+    let end = digits.as_mut_ptr().add(10);
+    let mut cursor = end;
+    let mut magnitude = n.unsigned_abs();
     if n < 0 {
-        let fresh2 = out;
-        out = out.offset(1);
-        *fresh2 = '-' as i8;
-        n = -n;
+        *out = b'-' as i8;
+        out = out.add(1);
     }
     loop {
-        let fresh3 = i;
-        i += 1;
-        tmp[fresh3 as usize] = ('0' as i32 + n % 10) as i8;
-        n /= 10;
-        if !(n != 0) {
+        cursor = cursor.sub(1);
+        *cursor = (b'0' + (magnitude % 10) as u8) as i8;
+        magnitude /= 10;
+        if magnitude == 0 {
             break;
         }
     }
-    while i != 0 {
-        i -= 1;
-        let fresh4 = out;
-        out = out.offset(1);
-        *fresh4 = tmp[i as usize];
-    }
-    *out = 0_i8;
+    copy(out, cursor);
 }
+#[inline(never)]
 unsafe extern "C" fn append(mut out: *mut i8, mut s: *const i8) {
     while *out != 0 {
         out = out.offset(1);
     }
     copy(out, s);
 }
+#[inline(never)]
 unsafe extern "C" fn value(mut out: *mut i8, mut label: *const i8, mut n: i32) {
     copy(out, label);
     while *out != 0 {
@@ -146,7 +148,7 @@ pub unsafe extern "C" fn isles_menu_activate(
     }
     dir = if dir < 0 { -(1) } else { 1 };
     if (*m).row == 8 {
-        (*m).page = ((*m).page + dir + 4) % 4;
+        (*m).page = ((*m).page + dir + PAGE_COUNT) % PAGE_COUNT;
         return q;
     }
     if (*m).row == 9 {
@@ -177,6 +179,12 @@ pub unsafe extern "C" fn isles_menu_activate(
     if (*m).row == 10 {
         (*m).open = 0;
         q.kind = ISLES_CLOSE;
+        return q;
+    }
+    #[cfg(feature = "debug-tools")]
+    if (*m).page == crate::debug_travel::PAGE {
+        q.kind = crate::debug_travel::COMMAND;
+        q.value = (*m).row;
         return q;
     }
     if (*m).page == ISLES_CONTROLS as i32 {
@@ -215,16 +223,21 @@ pub unsafe extern "C" fn isles_menu_activate(
             _ => {}
         }
     } else if (*m).page == ISLES_WORLD as i32 {
-        if (*m).row == 0 || (*m).row == 1 {
-            (*m).binding = (*m).row + 1;
-        } else if (*m).row == 2 {
-            (*p).settings.features ^= ISLES_MINIMAP_BELOW as i32 as IslesU32;
-        } else if (*m).row == 3 {
-            (*m).clock_hour = ((*m).clock_hour + dir + 24) % 24;
-            (*m).clock_adjusted = 1;
-        } else if (*m).row == 4 {
-            q.kind = ISLES_SET_TIME;
-            q.value = (*m).clock_hour * 60 + (*m).clock_minute;
+        match (*m).row {
+            0 | 1 => (*m).binding = (*m).row + 1,
+            2 | 5 => {
+                (*p).settings.features ^= ISLES_MINIMAP_BELOW << ((*m).row == 5) as u32;
+                q.kind = ISLES_SAVE_SETTINGS;
+            }
+            3 => {
+                (*m).clock_hour = ((*m).clock_hour + dir + 24) % 24;
+                (*m).clock_adjusted = 1;
+            }
+            4 => {
+                q.kind = ISLES_SET_TIME;
+                q.value = (*m).clock_hour * 60 + (*m).clock_minute;
+            }
+            _ => {}
         }
     } else if (*m).page == ISLES_ASSISTANCE as i32 {
         if (*m).row >= 0 && (*m).row <= 2 {
@@ -242,7 +255,7 @@ pub unsafe extern "C" fn isles_menu_activate(
             q.value = (*m).enemy_type;
         }
     }
-    if (*m).page == ISLES_CONTROLS as i32 || (*m).page == ISLES_WORLD as i32 && (*m).row == 2 {
+    if (*m).page == ISLES_CONTROLS as i32 {
         q.kind = ISLES_SAVE_SETTINGS;
     }
     q
@@ -262,6 +275,10 @@ pub unsafe extern "C" fn isles_menu_row_x(mut m: *const IslesMenu, mut row: i32)
             510
         };
     }
+    #[cfg(feature = "debug-tools")]
+    if (*m).page == crate::debug_travel::PAGE {
+        return 82 + (row / 4) * 248;
+    }
     if (*m).page == ISLES_CONTROLS as i32 && (2..=5).contains(&row) {
         330
     } else {
@@ -276,6 +293,10 @@ pub unsafe extern "C" fn isles_menu_row_x(mut m: *const IslesMenu, mut row: i32)
 pub unsafe extern "C" fn isles_menu_row_y(mut m: *const IslesMenu, mut row: i32) -> i32 {
     if row >= 8 {
         return ISLES_MENU_Y as i32 + 163;
+    }
+    #[cfg(feature = "debug-tools")]
+    if (*m).page == crate::debug_travel::PAGE {
+        return ISLES_ROW_Y as i32 + (row % 4) * 26;
     }
     if (*m).page == ISLES_CONTROLS as i32 {
         let mut index: i32 = if row >= 6 {
@@ -303,7 +324,9 @@ pub unsafe extern "C" fn isles_menu_hit(mut m: *const IslesMenu, mut x: i32, mut
             60
         } else if row >= 8 {
             190
-        } else if (*m).page == ISLES_CONTROLS as i32 {
+        } else if (*m).page == ISLES_CONTROLS as i32
+            || cfg!(feature = "debug-tools") && (*m).page == 4
+        {
             232
         } else {
             470
@@ -340,8 +363,13 @@ pub unsafe extern "C" fn isles_menu_selectable(mut m: *const IslesMenu, mut row:
             || row == 7
             || (*m).movement_enabled != 0 && (2..=5).contains(&row)) as i32;
     }
-    let mut count: i32 = if (*m).page == ISLES_WORLD as i32 || (*m).page == ISLES_ASSISTANCE as i32
-    {
+    #[cfg(feature = "debug-tools")]
+    if (*m).page == crate::debug_travel::PAGE {
+        return (0..crate::debug_travel::COUNT).contains(&row) as i32;
+    }
+    let mut count: i32 = if (*m).page == ISLES_WORLD as i32 {
+        6
+    } else if (*m).page == ISLES_ASSISTANCE as i32 {
         5
     } else {
         2
@@ -355,22 +383,22 @@ pub unsafe extern "C" fn isles_menu_selectable(mut m: *const IslesMenu, mut row:
 /// Writable arguments must not overlap other arguments or live references.
 pub unsafe extern "C" fn isles_menu_move(mut m: *mut IslesMenu, mut direction: i32) {
     if (*m).page == ISLES_CONTROLS as i32 {
-        static mut order: [i32; 10] = [6, 7, 0, 2, 3, 4, 5, 8, 9, 10];
+        static mut order: [u8; 10] = [6, 7, 0, 2, 3, 4, 5, 8, 9, 10];
         let mut index: i32 = 0;
         let mut i: i32 = 0;
         while i < 10 {
-            if order[i as usize] == (*m).row {
+            if order[i as usize] as i32 == (*m).row {
                 index = i;
             }
             i += 1;
         }
         loop {
             index = (index + (if direction < 0 { 9 } else { 1 })) % 10;
-            if !(isles_menu_selectable(m, order[index as usize]) == 0) {
+            if !(isles_menu_selectable(m, order[index as usize] as i32) == 0) {
                 break;
             }
         }
-        (*m).row = order[index as usize];
+        (*m).row = order[index as usize] as i32;
     } else {
         loop {
             (*m).row = ((*m).row + (if direction < 0 { 10 } else { 1 })) % 11;
@@ -420,6 +448,7 @@ pub unsafe extern "C" fn isles_menu_slider(
     *v = next;
     1
 }
+#[inline(never)]
 unsafe extern "C" fn toggle(mut s: *mut i8, mut label: *const i8, mut on: i32) {
     copy(s, label);
     append(
@@ -456,14 +485,11 @@ pub unsafe extern "C" fn isles_menu_render(
         ISLES_MENU_W as i32,
         ISLES_MENU_H as i32,
     );
-    static mut pages: [[i8; 12]; 4] = unsafe {
-        [
-            ::core::mem::transmute::<[u8; 12], [i8; 12]>(*b"Movement\0\0\0\0"),
-            ::core::mem::transmute::<[u8; 12], [i8; 12]>(*b"Environment\0"),
-            ::core::mem::transmute::<[u8; 12], [i8; 12]>(*b"Cheats\0\0\0\0\0\0"),
-            ::core::mem::transmute::<[u8; 12], [i8; 12]>(*b"Enemies\0\0\0\0\0"),
-        ]
-    };
+    #[cfg(feature = "debug-tools")]
+    const PAGE_NAMES: &[u8] = b"Movement\0Environment\0Cheats\0Enemies\0Debug Trips\0";
+    #[cfg(not(feature = "debug-tools"))]
+    const PAGE_NAMES: &[u8] = b"Movement\0Environment\0Cheats\0Enemies\0";
+    const PAGE_OFFSETS: [u8; 5] = [0, 9, 21, 28, 36];
     let mut heading: [i8; 64] = [0; 64];
     copy(
         &raw mut heading as *mut i8,
@@ -471,7 +497,10 @@ pub unsafe extern "C" fn isles_menu_render(
     );
     append(
         &raw mut heading as *mut i8,
-        &raw const *(&raw const pages as *const [i8; 12]).offset((*m).page as isize) as *const i8,
+        PAGE_NAMES
+            .as_ptr()
+            .add(*PAGE_OFFSETS.as_ptr().add((*m).page as usize) as usize)
+            .cast(),
     );
     paint.text.unwrap_unchecked()(
         paint.context,
@@ -485,7 +514,7 @@ pub unsafe extern "C" fn isles_menu_render(
         paint.context,
         454,
         ISLES_FOOTER_Y as i32,
-        b"v0.1.3 [Alpha]\0" as *const u8 as *const i8,
+        b"v0.1.20 [Alpha]\0" as *const u8 as *const i8,
         0,
         0,
     );
@@ -567,44 +596,46 @@ pub unsafe extern "C" fn isles_menu_render(
                 }
             } else if (*m).page == ISLES_WORLD as i32 {
                 match row {
-                    0 => {
+                    0 | 1 => {
                         copy(
                             &raw mut text as *mut i8,
-                            b"Flight Shortcut: \0" as *const u8 as *const i8,
+                            if row == 0 {
+                                c"Flight Shortcut: ".as_ptr()
+                            } else {
+                                c"Lighting Shortcut: ".as_ptr()
+                            },
                         );
                         append(
                             &raw mut text as *mut i8,
-                            if (*m).binding == 1 {
-                                b"Press A Key...\0" as *const u8 as *const i8
+                            if (*m).binding == row + 1 {
+                                c"Press A Key...".as_ptr()
                             } else {
-                                &raw const (*(&raw const isles_shortcuts as *const Shortcut)
-                                    .offset((*p).settings.flight_key as isize))
-                                .name as *const i8
+                                isles_shortcuts[if row == 0 {
+                                    (*p).settings.flight_key
+                                } else {
+                                    (*p).settings.lighting_key
+                                } as usize]
+                                    .name()
                             },
                         );
                     }
-                    1 => {
-                        copy(
-                            &raw mut text as *mut i8,
-                            b"Lighting Shortcut: \0" as *const u8 as *const i8,
-                        );
-                        append(
-                            &raw mut text as *mut i8,
-                            if (*m).binding == 2 {
-                                b"Press A Key...\0" as *const u8 as *const i8
-                            } else {
-                                &raw const (*(&raw const isles_shortcuts as *const Shortcut)
-                                    .offset((*p).settings.lighting_key as isize))
-                                .name as *const i8
-                            },
-                        );
-                    }
-                    2 => {
+                    2 | 5 => {
+                        let flora = row == 5;
                         toggle(
                             &raw mut text as *mut i8,
-                            b"Minimap Below World: \0" as *const u8 as *const i8,
-                            ((*p).settings.features & ISLES_MINIMAP_BELOW as i32 as IslesU32)
-                                as i32,
+                            if flora {
+                                c"Flora Faces Player: ".as_ptr()
+                            } else {
+                                c"Minimap Below World: ".as_ptr()
+                            },
+                            (((*p).settings.features
+                                & if flora {
+                                    ISLES_FIXED_FLORA
+                                } else {
+                                    ISLES_MINIMAP_BELOW
+                                }
+                                != 0)
+                                != flora) as i32,
                         );
                     }
                     3 => {
@@ -715,6 +746,11 @@ pub unsafe extern "C" fn isles_menu_render(
                     },
                 );
                 disabled = 1;
+            }
+            #[cfg(feature = "debug-tools")]
+            if (*m).page == crate::debug_travel::PAGE && row < 8 {
+                copy(text.as_mut_ptr(), crate::debug_travel::name(row));
+                disabled = 0;
             }
             if text[0_usize] != 0 {
                 paint.text.expect("non-null function pointer")(

@@ -122,5 +122,57 @@ options labels,9
 .global options_updates
 options_updates:
     call options_labels
+    /* The pending native copy clears old_update_2 with an ANSI literal.
+     * str_cpy ORs the source Unicode bit, but never clears the old one. */
+    mov 4(%esp),%eax
+    andl $-65,20(%eax)
     mov 0x29564(%ebx),%eax
+    ret
+
+/* Called in place of mov str_cpy,eax / call eax, with unchanged C arguments.
+ * Native str_cpy will set bit 0x40 when the source is a Unicode STRING. */
+.global message_copy
+message_copy:
+    mov 4(%esp),%eax
+    cmp 8(%esp),%eax
+    je 1f
+    andl $-65,20(%eax)
+1:  jmp *0x29564(%ebx)
+
+/* collision_checker: gate interaction hits before native side effects.
+ * c_trace uses 22.10 units: doors keep 4.5 units, other targets use 8.
+ * Patched call at 0x13fa33 returns at 0x13fa38. Out-of-range hits return zero
+ * through the native epilogue at 0x14615b, before any interaction side effects. */
+.global interaction_reach
+interaction_reach:
+    pushf
+    push %ecx
+    cmpl $4608,%eax
+    jle 1f
+    mov 0x27368(%ebx),%ecx
+    mov (%ecx),%ecx
+    test %ecx,%ecx
+    jz 1f
+    mov 84(%ecx),%ecx
+    test %ecx,%ecx
+    jz 1f
+    cmpl $2048,148(%ecx)
+    je 2f
+    cmpl $8192,%eax
+    jle 1f
+2:  mov $0,%eax
+    addl $0x6723,8(%esp)
+1:  pop %ecx
+    popf
+    mov %eax,0x160(%ebp)
+    ret
+
+/* Only the player collision_checker switch call is gated; script-driven switches
+ * retain their original behavior. Preserve native fallback if the module failed. */
+.global lever_approach
+lever_approach:
+    cmpl $0,0x1966c0-0x45+4(%ebx)
+    jne event_lever
+    jmp *0x650(%ebx)
+event lever, 10
     ret

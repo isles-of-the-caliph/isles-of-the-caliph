@@ -1,5 +1,7 @@
 //! Game-thread frame loop, UI callbacks and per-save lifecycle.
 //! Read the sidecar before native loading can autosave; retain that profile until load completion.
+#[cfg(feature = "debug-tools")]
+static mut travel_pending: i32 = 0;
 use crate::repeat::isles_repeat_poll;
 use crate::shortcuts::isles_shortcuts;
 use crate::types::*;
@@ -169,6 +171,7 @@ static mut mouse_initialized: i32 = 0;
 static mut slider_drag: i32 = 0;
 static mut mx: i32 = 0;
 static mut shortcut_held: [u8; 55] = [0; 55];
+#[inline(never)]
 unsafe extern "C" fn down(mut base: *mut i8, mut offset: i32) -> i32 {
     let mut p: *mut i32 = (base.offset(offset as isize) as *mut *mut i32).read_unaligned();
     (!p.is_null() && (p).read_unaligned() != 0) as i32
@@ -280,7 +283,7 @@ unsafe extern "C" fn texture(
         0,
     );
 }
-unsafe extern "C" fn solid(
+pub(crate) unsafe extern "C" fn solid(
     mut base: *mut i8,
     mut x: i32,
     mut y: i32,
@@ -438,6 +441,24 @@ unsafe extern "C" fn paint_text(
         y * (size.offset(1_isize)).read_unaligned() / 360,
         &raw mut color,
     );
+}
+/// Inventory labels use a compact font, restored through the normal painter cache.
+pub(crate) unsafe fn inventory_text(base: *mut i8, x: i32, y: i32, text: *const i8) {
+    let size = (base.add(0x29034) as *const *const i32).read_unaligned();
+    let width = size.read_unaligned();
+    let height = size.add(1).read_unaligned();
+    let mode: unsafe extern "C" fn(*const i8, i32, i32, i32) =
+        core::mem::transmute((base.add(0x26b34) as *const i32).read_unaligned());
+    mode(c"Arial".as_ptr(), 0, 9 * height / 360, 100 * 1024);
+    ui_font_height = 0;
+    let mut color = NativeVec {
+        x: 255 * 1024,
+        y: 255 * 1024,
+        z: 255 * 1024,
+    };
+    let draw: unsafe extern "C" fn(*const i8, i32, i32, *mut NativeVec) =
+        core::mem::transmute((base.add(0x26b30) as *const i32).read_unaligned());
+    draw(text, x * width / 640, y * height / 360, &raw mut color);
 }
 unsafe extern "C" fn paint_background(
     mut ctx: *mut ::core::ffi::c_void,
@@ -661,6 +682,17 @@ unsafe extern "C" fn open_menu(mut base: *mut i8) {
 /// `frame` must be the writable saved-register frame for the corresponding
 /// assembly hook; null is allowed only for entry paths that do not access it.
 pub unsafe extern "C" fn isles_native_event(mut base: *mut i8, mut frame: *mut i8, mut event: i32) {
+    if event == 10 {
+        crate::levers::lever_use(base, (frame.add(0xd68) as *const *mut i8).read_unaligned());
+        return;
+    }
+    if event == 1 || event == 2 || event == 6 {
+        #[cfg(feature = "debug-tools")]
+        {
+            travel_pending = 0;
+        }
+        crate::levers::lever_reset();
+    }
     if event == 8 {
         isles_options_apply(base);
         mouse_initialized = 0;
@@ -963,6 +995,18 @@ unsafe extern "C" fn activate(mut base: *mut i8, mut direction: i32) {
     };
     let mut request: IslesRequest =
         isles_menu_activate(&raw mut menu, &raw mut profile, &raw mut unused, direction);
+    #[cfg(feature = "debug-tools")]
+    if request.kind == crate::debug_travel::COMMAND {
+        if (base.add(0x2868c) as *const i32).read_unaligned() != 0
+            || (base.add(0x196690 - 0x45 + 12) as *const i32).read_unaligned() != 0
+        {
+            notice = c"Land / Leave Boat Before Travel".as_ptr();
+        } else {
+            close_menu(base);
+            travel_pending = request.value + 1;
+        }
+        return;
+    }
     if request.kind == ISLES_CLOSE {
         close_menu(base);
         return;
@@ -1016,6 +1060,7 @@ unsafe extern "C" fn activate(mut base: *mut i8, mut direction: i32) {
 /// `frame` must be the writable saved-register frame for the corresponding
 /// assembly hook; null is allowed only for entry paths that do not access it.
 pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i8) {
+    crate::levers::lever_frame(base);
     isles_options_audio(base);
     let mut now: U = ::core::mem::transmute::<isize, Option<unsafe extern "stdcall" fn() -> U>>(
         (base.offset(0x25c80_isize) as *mut i32).read_unaligned() as isize,
@@ -1041,18 +1086,16 @@ pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i
         last_tick = last_persist;
     }
     let mut focused: i32 = down(base, S_window_focus);
-    let mut buttons: i32 = (if down(base, 0x27d68) != 0 { 1 } else { 0 })
-        | (if down(base, S_key_esc) != 0 { 2 } else { 0 })
-        | (if down(base, S_key_cuu) != 0 { 4 } else { 0 })
-        | (if down(base, S_key_cud) != 0 { 8 } else { 0 })
-        | (if down(base, S_key_cul) != 0 { 16 } else { 0 })
-        | (if down(base, S_key_cur) != 0 { 32 } else { 0 })
-        | (if down(base, 0x27d38) != 0 { 64 } else { 0 })
-        | (if down(base, S_mouse_left) != 0 {
-            128
-        } else {
-            0
-        });
+    let mut buttons = 0;
+    // Same F6/Escape/arrows/Enter/mouse bit order, compact offset table.
+    for (bit, offset) in [
+        0x7d68u16, 0x7d40, 0x7d18, 0x7d0c, 0x7d10, 0x7d14, 0x7d38, 0x809c,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        buttons |= down(base, 0x20000 + offset as i32) << bit;
+    }
     let mut pressed: i32 = if focused != 0 { buttons & !previous } else { 0 };
     previous = buttons;
     if buttons & (1 | 2 | 64 | 128) == 0 {
@@ -1120,7 +1163,7 @@ pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i
     let mut i: i32 = 0;
     while i < ISLES_SHORTCUT_COUNT {
         let mut held: i32 =
-            (focused != 0 && down(base, isles_shortcuts[i as usize].offset) != 0) as i32;
+            (focused != 0 && down(base, isles_shortcuts[i as usize].offset()) != 0) as i32;
         if held != 0 && shortcut_held[i as usize] == 0 {
             shortcut_pressed = i;
         }
@@ -1190,7 +1233,13 @@ pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i
             {
                 menu.row = hit;
             }
-            if guard == 0 && pressed & (16 | 32 | 64) != 0 {
+            if guard == 0
+                && pressed & (16 | 32 | 64) != 0
+                && !(cfg!(feature = "debug-tools")
+                    && menu.page == 4
+                    && menu.row < 8
+                    && pressed & 64 == 0)
+            {
                 activate(base, if pressed & 16 != 0 { -(1) } else { 1 });
             }
             if guard == 0 && mouse_ok != 0 && pressed & 128 != 0 && hit >= 0 {
@@ -1330,6 +1379,7 @@ pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i
     if (base.offset(0x272e0_isize) as *mut i32).read_unaligned() != 0 {
         isles_hud_render(&raw mut profile, painter);
     }
+    crate::inventory::inventory_frame(base);
     if !frame.is_null() {
         controller(base, frame);
         if (base.offset((0x196600 - 0x45 + 4) as isize) as *mut i32).read_unaligned() == 0 {
@@ -1342,6 +1392,14 @@ pub unsafe extern "C" fn isles_native_frame(mut base: *mut i8, mut frame: *mut i
                     (address).read_unaligned() & !(ISLES_FREE_MOVEMENT as i32),
                 );
             };
+        }
+    }
+    #[cfg(feature = "debug-tools")]
+    if travel_pending != 0 && !frame.is_null() {
+        let destination = travel_pending - 1;
+        travel_pending = 0;
+        if world_safe(base) != 0 {
+            crate::debug_travel::debug_travel(base, destination);
         }
     }
 }

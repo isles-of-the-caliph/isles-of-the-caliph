@@ -12,6 +12,7 @@ pub struct OptionsVec {
 static mut audio_ready: i32 = 0;
 static mut last_game_volume: i32 = 0;
 static mut last_music_volume: i32 = 0;
+#[inline(never)]
 unsafe extern "C" fn tune(mut base: *mut i8, mut offset: i32, mut level: i32, mut gain: f32) {
     let mut handle: i32 = (base.offset(offset as isize) as *mut i32).read_unaligned();
     if handle == 0
@@ -70,30 +71,16 @@ pub unsafe extern "C" fn isles_options_audio(mut base: *mut i8) {
             (base.offset(0x2666c_isize) as *mut i32).read_unaligned(),
             game,
         );
-        tune(
-            base,
-            0x27f60,
-            100 * 1024
-                - ((base.offset(0x27f64_isize) as *mut i32).read_unaligned() as f32 / 1.2f32)
-                    as i32,
-            game,
-        );
-        tune(
-            base,
-            0x2afa8,
-            100 * 1024
-                - ((base.offset(0x2afac_isize) as *mut i32).read_unaligned() as f32 / 1.2f32)
-                    as i32,
-            game,
-        );
-        tune(
-            base,
-            0x282d0,
-            100 * 1024
-                - ((base.offset(0x282d4_isize) as *mut i32).read_unaligned() as f32 / 1.2f32)
-                    as i32,
-            game,
-        );
+        for offset in [0x27f60, 0x2afa8, 0x282d0] {
+            tune(
+                base,
+                offset,
+                100 * 1024
+                    - ((base.offset((offset + 4) as isize) as *const i32).read_unaligned() as f32
+                        / 1.2) as i32,
+                game,
+            );
+        }
         tune(
             base,
             0x28f08,
@@ -114,54 +101,17 @@ pub unsafe extern "C" fn isles_options_audio(mut base: *mut i8) {
 /// script image, with valid engine objects and function imports at its known offsets.
 /// No Rust references may alias engine memory modified by this call or its callbacks.
 pub unsafe extern "C" fn isles_options_labels(mut base: *mut i8) {
-    static mut labels: [[u16; 32]; 2] = unsafe {
-        [
-            ::core::mem::transmute::<
-                [u8; 64],
-                [u16; 32],
-            >(
-                *b"S\0a\0v\0e\0 \0A\0n\0d\0 \0A\0p\0p\0l\0y\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-            ::core::mem::transmute::<
-                [u8; 64],
-                [u16; 32],
-            >(
-                *b"S\0p\0e\0i\0c\0h\0e\0r\0n\0 \0u\0n\0d\0 \0A\0n\0w\0e\0n\0d\0e\0n\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-        ]
-    };
-    static mut changed: [[u16; 64]; 2] = unsafe {
-        [
-            ::core::mem::transmute::<
-                [u8; 128],
-                [u16; 64],
-            >(
-                *b"O\0p\0t\0i\0o\0n\0s\0 \0C\0h\0a\0n\0g\0e\0d\0 \0-\0 \0U\0s\0e\0 \0S\0a\0v\0e\0 \0A\0n\0d\0 \0A\0p\0p\0l\0y\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-            ::core::mem::transmute::<
-                [u8; 128],
-                [u16; 64],
-            >(
-                *b"G\0e\0a\0e\0n\0d\0e\0r\0t\0 \0-\0 \0S\0p\0e\0i\0c\0h\0e\0r\0n\0 \0u\0n\0d\0 \0A\0n\0w\0e\0n\0d\0e\0n\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-        ]
-    };
-    static mut saved: [[u16; 48]; 2] = unsafe {
-        [
-            ::core::mem::transmute::<
-                [u8; 96],
-                [u16; 48],
-            >(
-                *b"O\0p\0t\0i\0o\0n\0s\0 \0S\0a\0v\0e\0d\0 \0A\0n\0d\0 \0A\0p\0p\0l\0i\0e\0d\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-            ::core::mem::transmute::<
-                [u8; 96],
-                [u16; 48],
-            >(
-                *b"O\0p\0t\0i\0o\0n\0e\0n\0 \0G\0e\0s\0p\0e\0i\0c\0h\0e\0r\0t\0 \0U\0n\0d\0 \0A\0n\0g\0e\0w\0e\0n\0d\0e\0t\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-            ),
-        ]
-    };
+    // Expand packed ASCII once into persistent UTF-16 engine strings.
+    static TEXT: &[u8] = b"Save And Apply\0Speichern und Anwenden\0Options Changed - Use Save And Apply\0Geaendert - Speichern und Anwenden\0Options Saved And Applied\0Optionen Gespeichert Und Angewendet\0";
+    static mut LABELS: [u16; 172] = [0; 172];
+    if *core::ptr::addr_of!(LABELS).cast::<u16>() == 0 {
+        for (i, byte) in TEXT.iter().enumerate() {
+            core::ptr::addr_of_mut!(LABELS)
+                .cast::<u16>()
+                .add(i)
+                .write(*byte as u16);
+        }
+    }
     let mut german: i32 =
         ((base.offset(0x27e70_isize) as *mut i32).read_unaligned() == 2048) as i32;
     if (base.offset(0x29564_isize) as *mut i32).read_unaligned() == 0 {
@@ -174,8 +124,9 @@ pub unsafe extern "C" fn isles_options_labels(mut base: *mut i8) {
         >((base.offset(0x29564_isize) as *mut i32).read_unaligned() as isize)
         .unwrap_unchecked()(
             (base.offset(0x29c0c_isize) as *mut i32).read_unaligned() as *mut ::core::ffi::c_void,
-            &raw const *(&raw const labels as *const [u16; 32]).offset(german as isize)
-                as *const u16,
+            core::ptr::addr_of!(LABELS)
+                .cast::<u16>()
+                .add(german as usize * 15),
         );
     }
     let mut i: i32 = 0;
@@ -191,11 +142,13 @@ pub unsafe extern "C" fn isles_options_labels(mut base: *mut i8) {
             .unwrap_unchecked()(
                 target,
                 if i != 0 {
-                    &raw const *(&raw const changed as *const [u16; 64]).offset(german as isize)
-                        as *const u16
+                    core::ptr::addr_of!(LABELS)
+                        .cast::<u16>()
+                        .add(38 + german as usize * 37)
                 } else {
-                    &raw const *(&raw const saved as *const [u16; 48]).offset(german as isize)
-                        as *const u16
+                    core::ptr::addr_of!(LABELS)
+                        .cast::<u16>()
+                        .add(110 + german as usize * 26)
                 },
             );
         }

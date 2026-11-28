@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package only mod-owned code; never include the locally assembled game/module."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import struct
@@ -9,18 +10,24 @@ import help_text
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--debug",action="store_true",help="Explicitly package a developer build")
+    args=parser.parse_args()
     if help_text.read_body(help_text.SOURCE)!=help_text.read_body(help_text.BUILT):
         raise ValueError('Introduction changed since build. Run tools/build_runtime.py first.')
     owned=['LICENSE','README.txt','docs/BUILD.md','docs/RUST_PORT.md','docs/DISTRIBUTION.md','docs/ARTWORK.md','docs/native-integration.txt','tools/install.py','tools/install_runtime.py',
-           'tools/assemble_runtime.py','tools/help_text.py','tools/native-move.json',
+           'tools/migrate_flora.py','tools/flora_assets.py','tools/assemble_runtime.py','tools/help_text.py','tools/native-move.json',
            'build/runtime/core.bin','build/runtime/patches.json','build/runtime/native-patches.json',
            'build/runtime/introduction.txt']
     core=(ROOT/'build/runtime/core.bin').read_bytes()
     assert len(core)<32768 and struct.unpack_from('<I',core,4)[0]==2
     # The distributable core has no native fallback, size or relocation table.
     assert struct.unpack_from('<I',core,8)[0]==0 and core[28:44]==bytes(16)
+    debug=core[48:52]==b'DBG1'
+    if debug != args.debug:
+        raise ValueError('Build flavor mismatch: rebuild with matching --debug (or omit it for production).')
     dest=ROOT/'dist';dest.mkdir(exist_ok=True)
-    archive=dest/'isles-of-the-caliph-0.1.3-alpha.zip'
+    archive=dest/('isles-of-the-caliph-0.1.20-alpha'+('-debug' if debug else '')+'.zip')
     contents={name:(ROOT/name).read_bytes() for name in owned}
     contents['SHA256SUMS.txt']=''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n'
                                       for name,data in sorted(contents.items())).encode()

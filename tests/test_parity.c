@@ -32,6 +32,8 @@ int main(void){
   unsigned elapsed=next()%120000;
   isles_tick(&rust,elapsed,activity);reference_isles_tick(&reference,elapsed,activity);
   IslesMenu mr={.open=1,.page=next()%4,.row=next()%11,.enemy_type=next()%15,.clock_hour=next()%24,.clock_minute=next()%60,.movement_enabled=1},mc=mr;
+  /* The new flora row has explicit tests; compare legacy rows with the frozen oracle. */
+  if(mr.page==ISLES_WORLD && mr.row==5)mr.row=mc.row=6;
   IslesResources rr={99,100,99,100,100},rc=rr;int direction=(next()%2)?1:-1;
   IslesRequest qr=isles_menu_activate(&mr,&rust,&rr,direction),qc=reference_isles_menu_activate(&mc,&reference,&rc,direction);
   assert(qr.kind==qc.kind && qr.value==qc.value);

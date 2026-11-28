@@ -6,6 +6,7 @@ import tempfile
 import install
 import install_runtime
 import help_text
+from test_flora import fixtures
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -13,7 +14,7 @@ def main():
     a=p.parse_args();original=a.original.read_bytes()
     assert install.digest(original)==install.ORIGINAL_SHA256
     with tempfile.TemporaryDirectory(prefix='isles-install-test-') as td:
-        root=Path(td);game=root/'RPG_001.exe';game.write_bytes(original)
+        root=Path(td);fixtures(root);game=root/'RPG_001.exe';game.write_bytes(original)
         intro=root/'intro.txt'
         intro.write_text('First line.\nSecond line.\n',encoding='utf-8')
         assert help_text.read_body(intro)=='First line. Second line.'

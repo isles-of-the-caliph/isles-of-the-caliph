@@ -76,3 +76,41 @@ python3 tools/install_runtime.py restore "/absolute/path/to/Islands of the Calip
 Restore retains saves and mod profiles. Back up complete save slots, including Isles.dat. Use copied saves for live automation; see `../ai-docs/LIVE_TESTING.md`.
 
 Legacy `tools/build.py build`, `tools/install.py`, preview tools and `verify_install.py` support historical controller/pilot work. Do not use them instead of the runtime release tools above.
+
+## Native Linux installer GUI
+
+See [installer/README.md](../installer/README.md) for the Ply GUI and CLI. After building the runtime payload, build the GUI with:
+
+```sh
+cargo build --manifest-path installer/Cargo.toml --features gui --bin isles-launcher --target x86_64-unknown-linux-gnu --release --locked
+python3 tools/package_installer.py linux --gui
+```
+
+This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. Windows GUI work is paused at the user's request.
+
+The optional native GUI audio backend requires pkg-config and ALSA development files
+(alsa-lib-devel on Fedora, libasound2-dev on Debian/Ubuntu). Runtime playback uses
+the desktop audio device. The GUI starts muted and opens audio only on unmute.
+
+The installer patches miniquad-ply through `installer/vendor/miniquad-ply` for fixed-size window constraints and desktop-DPI sizing. Keep the vendor source and its licenses; `installer/vendor-files.txt` is the source-package allowlist. Details are in its `ISLES-PATCHES.md`.
+
+## Developer fast travel build
+
+Production is the default; the `debug-tools` Cargo feature is off by default.
+To build and test the developer-only F6 Debug Trips page:
+
+```sh
+python3 tools/test_rust.py --debug
+python3 tools/test_runtime.py --debug
+cargo clippy --offline --features debug-tools -- -D warnings
+python3 tools/package_release.py --debug
+```
+
+`tools/build_runtime.py --debug` builds without running tests. Both flavors
+use `build/runtime`, so build sequentially and package immediately. Debug ZIPs
+have a `-debug` suffix. Core header bytes 48–51 contain DBG1 for debug builds;
+production leaves them zero. Packaging rejects a flavor mismatch. The native
+installer refuses to embed a debug core; use the Python installer for debug ZIPs.
+For production, rebuild/test/package without `--debug`; all debug travel code,
+destination names and the fifth page are compiled out. Installation metadata
+records `build_flavor`. Do not replace a module while the game is running.

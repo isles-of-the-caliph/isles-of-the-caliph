@@ -8,7 +8,7 @@ static void light_mode(int value) {*(int *)(memory+S_inside)=value-1024;light_ca
 static char door_entity[200],wall_entity[200];
 static void door_sound(void) {door_sounds++;}
 static void stamina(int cost) {}
-static int fail,mode,interactions,advances,last_yaw,floor_test;
+static int fail,mode,interactions,advances,last_yaw,floor_test,simulate_person,person_in_range=1;
 static char floor_entity[200],trace_result[128];
 static char *trace_result_ptr=trace_result;
 #define CHECK(e) do { if(!(e)) fail++; } while(0)
@@ -32,6 +32,7 @@ static int move(void *p,Vec *rel,Vec *abs,int flags) {
 }
 static int length(Vec *v) { return (v->x<0?-v->x:v->x)+(v->y<0?-v->y:v->y); }
 static int interact(int yaw,int flag) {interactions++;last_yaw=yaw;
+    if(simulate_person && person_in_range){*(int *)(memory+S_current_person)=123;*(int *)(memory+0x26884)=1024;}
     if(simulate_door) {
         State *s=(State *)(memory+0x196600-0x45);
         s->door_target=(int)door_entity;
@@ -104,6 +105,15 @@ void _start(void) {
     mode=0;w=1024;interactions=0;bump_state->bump_timer=0;
     controller(base,frame_data);CHECK(!bump_state->moved && interactions==1);
     controller(base,frame_data);CHECK(interactions==1); /* throttled while held */
+#ifdef ISLES_RUST_FIXTURE
+    /* Still moving toward a person must check even during bump cooldown. */
+    mode=1;simulate_person=1;person_in_range=0;int probe_count=interactions;controller(base,frame_data);
+    CHECK(bump_state->moved && interactions==probe_count+1 && !V(S_current_person));
+    person_in_range=1; /* Cross the shorter reach during the existing cooldown. */
+    controller(base,frame_data);CHECK(interactions==probe_count+2 && V(S_current_person)==123);
+    controller(base,frame_data);CHECK(interactions==probe_count+3 && V(S_current_person)==123);
+    simulate_person=0;V(S_current_person)=0;mode=0;
+#endif
     w=0;interactions=0;r=1024;controller(base,frame_data);CHECK(interactions==1);
     controller(base,frame_data);CHECK(interactions==1); /* held use does not repeat */
     r=0;controller(base,frame_data);lmb=1024;controller(base,frame_data);CHECK(interactions==2);
@@ -148,6 +158,7 @@ void _start(void) {
     floor_test=0;CHECK(!world_interaction(base,state,(int *)entity));CHECK(V(S_inside)==0);
     floor_test=1;CHECK(world_interaction(base,state,(int *)entity));CHECK(V(S_inside)==1024);
     CHECK(world_interaction(base,state,(int *)entity));CHECK(V(S_inside)==0);
+    simulate_door=0; /* subsequent collision tests contain walls, not a door */
     /* Prevent the hull from clipping a wall endpoint, including diagonal corners. */
     wall_test=1;
     CHECK(!clear_hull(base,1024,0,8192));CHECK(clear_hull(base,1536,0,8192));
@@ -208,6 +219,13 @@ void _start(void) {
     CHECK(moves==before_moves && mousemode==2048);
     *(int *)(entity+28)=100*1024;controller(base,frame_data);
     CHECK(*(int *)(entity+28)==100*1024); /* native turn remains untouched */
+    /* R works in native movement too, once per press and never while unfocused. */
+    r=0;controller(base,frame_data);int native_uses=interactions;
+    r=1024;controller(base,frame_data);CHECK(interactions==native_uses+1);
+    controller(base,frame_data);CHECK(interactions==native_uses+1);
+    r=0;controller(base,frame_data);focus=0;r=1024;controller(base,frame_data);
+    focus=1024;controller(base,frame_data);CHECK(interactions==native_uses+1);
+    r=0;controller(base,frame_data);
     isles_profile()->settings.features|=ISLES_FREE_MOVEMENT;w=0;mouse.x=0;
     controller(base,frame_data);CHECK(state->active && !state->pitch);
 #endif

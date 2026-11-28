@@ -1,9 +1,16 @@
-ISLES OF THE CALIPH — 0.1.3-alpha
+ISLES OF THE CALIPH — 0.1.20-alpha
 Unofficial quality-of-life mod for Islands of the Caliph.
 MIT license applies to this mod's code only. Supply your own game copy.
 Supports Steam build 20356265 / game 1.3.4. Developed and tested on Linux/Proton.
 
-INSTALL A RELEASE
+INSTALL WITH THE LINUX GUI
+Extract the isles-launcher Linux ZIP and run isles-launcher. It detects Steam
+libraries, verifies patch status, and offers one Patch Game / Remove Patch button. Use
+Browse to choose another game folder. Close the game before changing it.
+No Python required. Mute starts checked; uncheck it to play the optional looping
+Ember Tide chiptune. Saves and profiles are kept. See installer/README.md in source.
+
+INSTALL A PYTHON RELEASE
 Close the game. Extract the mod archive anywhere, then run:
   python3 tools/install_runtime.py install "/path/to/Islands of the Caliph"
 Windows users can use "py -3" instead of "python3" and a Windows game path.
@@ -23,6 +30,23 @@ run the integrity check with the game closed. Move a changed isles.bin aside
 before reinstalling; the installer refuses to overwrite unrecognized files.
 
 USE
+Interaction reach: doors 4.5 units; people and other non-door targets 8 units.
+Levers toggle once per approach. Move at least 16 units away to rearm automatic
+activation, or press R again to toggle manually without leaving. Hold/repeat
+checks cannot toggle again until a fresh R press or a new approach.
+Map: hold the left mouse button and drag inside the local map to pan. Release
+to stop. Keyboard panning still works. Requires Mouse In Menus. Static world
+atlas pages keep their native controls.
+Inventory: stacks show their unit count at the bottom right when greater than one.
+Press Z or click Auto Sort while inventory is open: quest items, weapons, armor,
+consumables, then miscellaneous items. Equipped items stay equipped. Finish any
+item move/quantity prompt first. Trading shows counts and borders on both grids;
+Z/Auto Sort sorts your backpack only and keeps the merchant selection. Borders
+show native equipment grade: gray = shoddy, green = fair, blue = exceptional;
+other items use white. The message log now handles mixed text encodings correctly.
+The desktop cursor is hidden over the focused game window; menus retain the
+game pointer. Leaving the window or switching apps restores the desktop cursor.
+
 The mod introduction body is authored in assets/introduction.txt (UTF-8).
 Edit that file, then run python3 tools/build_runtime.py. The build validates it
 and creates build/runtime/introduction.txt for the installer and release archive.
@@ -48,7 +72,8 @@ Look Limit and Free Movement Speed are draggable sliders; Left/Right also adjust
 Movement, Environment, Cheats and Enemies are the four pages.
 Settings and progression belong to the current save, not every character.
 
-Default controls: WASD free movement, mouse look, left mouse/R attack/use,
+Default controls: WASD free movement, mouse look, left mouse attack/use,
+R interact only (never attack),
 right mouse/Space block, = flight, Page Up/Down vertical flight, - lighting.
 F8 releases/restores mod controls. Alt-Tab releases Capture Cursor.
 Free Movement controls both free walking and mouse look. Existing separate
@@ -138,7 +163,7 @@ DISTRIBUTION / GITHUB
 Publish this project directory only, never the parent game installation.
 The standalone code repository is the source of truth. See docs/BUILD.md and
 docs/DISTRIBUTION.md for the release workflow. Attach
-isles-of-the-caliph-0.1.3-alpha.zip and its SHA-256 file to a GitHub prerelease.
+isles-of-the-caliph-0.1.20-alpha.zip and its SHA-256 file to a GitHub prerelease.
 The release ZIP contains mod code, offset/hash metadata, installer and license.
 It does NOT contain the game executable, assets, decoded script, player saves,
 or the locally assembled isles.bin. Installation extracts the native movement
@@ -168,3 +193,21 @@ artwork. Without it, the native dialogue texture remains the fallback.
 Mod text matches the native Options font: regular Arial, reference size 15.
 Movement uses two columns; page navigation and close actions share the bottom row. With the floral frame, text is dark on cream and
 the penalty timer moves inside the frame while the menu is open.
+
+Debug builds only: F6 includes a fifth page, Debug Trips. Select a city and
+press Enter (or click it with Mouse In Menus enabled) to travel to its normal
+arrival marker. Destinations: Sadaqah Town, City of Shifa, Port Tahara,
+Pirates Cove, City of Ihsan, City of Sih'ra, Tauheed City and Al-Hadid.
+Travel requires a living, loaded character on foot. Land and leave boats first.
+Production builds omit this page and the travel implementation entirely.
+
+0.1.12: equipped item icons now share the bag's quality-color borders.
+Inventory mouse selection covers cell seams and merchant stock, and refreshes
+when returning to inventory. Dialogs block selection behind them.
+
+0.1.20: F6 > Environment > Flora Faces Player. On (default) keeps the original
+camera-facing scenery. Off uses fixed four-plane stars with the original art
+for trees, ordinary rocks, bushes, flowers/grass, cacti and corn. The setting
+applies while playing and persists with the character profile. Restore Defaults
+returns it to On. Installation generates the alternate meshes locally from
+your game files. The normal installer restores originals when removing the mod.

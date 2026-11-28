@@ -1,3 +1,4 @@
+#define ISLES_RUST_FIXTURE 1
 /* C ABI declarations only. All implementation under test is compiled Rust. */
 #include "symbols.h"
 #include "mod_rules.h"

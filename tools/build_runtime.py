@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build mod-owned runtime code. Native fallback is extracted only at installation."""
 from pathlib import Path
-import json,struct,subprocess,tempfile,hashlib
+import argparse,json,struct,subprocess,tempfile,hashlib
 import help_text
 from rust_build import compile_runtime, verify_position_independent
 ROOT=Path(__file__).resolve().parents[1]
 def run(*args):subprocess.run(list(map(str,args)),check=True)
 def symbols(path):return {s[2]:int(s[0],16) for line in subprocess.check_output(['nm',str(path)],text=True).splitlines() if len(s:=line.split())==3}
-def build():
+def build(debug=False):
  help_text.build_intro()
  out=ROOT/'build/runtime';out.mkdir(parents=True,exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='isles-runtime-') as td:
@@ -19,8 +19,8 @@ def build():
   assert len((out/'loader.bin').read_bytes())<0x600
   sections=subprocess.check_output(['objdump','-h',str(out/'loader.elf')],text=True)
   assert '.rodata' not in sections and '.data ' not in sections
-  compile_runtime(t/'runtime.a')
-  run('ld','-m','elf_i386','--gc-sections','--exclude-libs','ALL','--emit-relocs','-u','isles_native_init','-u','isles_native_event','-u','rebind','-T',ROOT/'src/runtime.ld',t/'runtime.a','-o',out/'runtime.elf')
+  compile_runtime(t/'runtime.a', debug=debug)
+  run('ld','-m','elf_i386','--gc-sections','--exclude-libs','ALL','--emit-relocs','-u','isles_native_init','-u','isles_native_event','-u','rebind','-Map='+str(out/'runtime.map'),'-T',ROOT/'src/runtime.ld',t/'runtime.a','-o',out/'runtime.elf')
   verify_position_independent(out/'runtime.elf')
   assert 'There are no relocations' in subprocess.check_output(['readelf','-r',str(out/'runtime.elf')],text=True)
   run('objcopy','-O','binary',out/'runtime.elf',out/'runtime.raw')
@@ -30,6 +30,7 @@ def build():
   raw=(out/'runtime.raw').read_bytes();data=bytearray(64)+raw
   struct.pack_into('<7I',data,0,0x49534c32,2,0,syms['isles_native_frame'],0,syms['rebind'],syms['isles_native_init'])
   struct.pack_into('<I',data,44,syms['isles_native_event'])
+  if debug:data[48:52]=b'DBG1'
   assert len(data)<32768
   (out/'core.bin').write_bytes(data)
   (out/'loader-symbols.json').write_text(json.dumps(loader,indent=2)+'\n')
@@ -58,6 +59,18 @@ def build():
                               (0x23de30,'options_updates','8b8364950200')]:
    manifest.append(dict(offset=at,patched=call(at,loader[target],len(bytes.fromhex(original))).hex(),
                         original_sha256=hashlib.sha256(bytes.fromhex(original)).hexdigest()))
+  original=bytes.fromhex('e8b866ffff')
+  manifest.append(dict(offset=0x14567b,patched=call(0x14567b,loader['lever_approach'],5).hex(),
+                       original_sha256=hashlib.sha256(original).hexdigest()))
+  # Gate interaction distance before native side effects (doors 4.5, others 8).
+  original=bytes.fromhex('898560010000')
+  manifest.append(dict(offset=0x13fa33,patched=call(0x13fa33,loader['interaction_reach'],6).hex(),
+                       original_sha256=hashlib.sha256(original).hexdigest()))
+  # History destinations can retain Unicode state after an ANSI message.
+  for at in [0x1fe0ae,0x1fe21a,0x1fe242,0x1fe26a,0x1fe292]:
+   original=bytes.fromhex('8b8364950200ffd0')
+   manifest.append(dict(offset=at,patched=call(at,loader['message_copy'],8).hex(),
+                        original_sha256=hashlib.sha256(original).hexdigest()))
   resources=json.loads((ROOT/'tools/resource-hooks.json').read_text())
   native_patches=[]
   for p in resources:
@@ -65,8 +78,21 @@ def build():
    if 0x51e85<=at<0x55073 and p['target'].startswith('read_'):continue # native saves retain real stored resources
    if 0x194218<=at<0x19671c:native_patches.append(dict(offset=at-0x194218,target=target))
    else:manifest.append(dict(offset=at,patched=call(at,target).hex(),original_sha256=p['original_sha256']))
+  run('as','--32',ROOT/'src/flora_rotation.S','-o',t/'flora.o')
+  run('ld','-m','elf_i386','-Ttext=0x6023b','--section-start=.rodata=0x195f80','-e','flora_rotation',t/'flora.o','-o',t/'flora.elf')
+  flora=json.loads((ROOT/'tools/flora-hooks.json').read_text())
+  for offset,section,limit in [(0x6023b,'.text',292),(0x195f80,'.rodata',128)]:
+   run('objcopy','-O','binary','--only-section='+section,t/'flora.elf',t/'flora.bin')
+   block=(t/'flora.bin').read_bytes();assert len(block)<=limit
+   patch=next(p for p in flora if p['offset']==offset)
+   patch['patched']=block.ljust(limit,b'\0').hex();del patch['length']
+  assert 0x194300+len(bytes.fromhex(controller['patched']))<=0x195f80
+  manifest.extend(flora)
   (out/'native-patches.json').write_text(json.dumps(native_patches,indent=2)+'\n')
   # Loader length changes with compiler: its original range is verified against the full vanilla executable at install time.
   (out/'patches.json').write_text(json.dumps(manifest,indent=2)+'\n')
   print(f'Runtime core {len(data)} bytes; loader {len(new[0][1])} bytes. Not installed.')
-if __name__=='__main__':build()
+if __name__=='__main__':
+ p=argparse.ArgumentParser(description=__doc__)
+ p.add_argument('--debug',action='store_true',help='Include developer-only F6 travel tools')
+ build(debug=p.parse_args().debug)

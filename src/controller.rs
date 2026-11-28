@@ -103,16 +103,17 @@ pub extern "C" fn enemy_melee_range(mut dx: i32, mut dy: i32) -> i32 {
     }
     ((dx as i64 * dx as i64 + dy as i64 * dy as i64) < 17408_i64 * 17408_i64) as i32
 }
-#[inline]
+#[inline(never)]
 unsafe extern "C" fn key(mut base: *mut i8, mut off: i32) -> i32 {
     (((base.offset(off as isize) as *mut *mut i32).read_unaligned()).read_unaligned() != 0) as i32
 }
-#[inline]
+#[inline(never)]
 unsafe extern "C" fn panel(mut base: *mut i8, mut off: i32) -> i32 {
     let mut p: *mut i32 = (base.offset(off as isize) as *mut *mut i32).read_unaligned();
     (!p.is_null() && ((p as *mut i8).offset(28_isize) as *mut i32).read_unaligned() & 16384 != 0)
         as i32
 }
+#[inline(never)]
 unsafe extern "C" fn menu_context(mut base: *mut i8) -> i32 {
     ((base.offset(0x2803c_isize) as *mut i32).read_unaligned() != 0
         || (base.offset(0x275c0_isize) as *mut i32).read_unaligned() != 0
@@ -155,10 +156,74 @@ unsafe extern "C" fn hit_rows(
         0
     }
 }
+// Own balanced ShowCursor decrements while inside the focused client. Hiding
+// visibility, rather than the shape, survives the engine's SetCursor calls.
+static mut cursor_debt: i32 = 0;
+unsafe fn cursor_visibility(base: *mut i8, hide: bool) {
+    let address = (base.add(0x2639c) as *const i32).read_unaligned();
+    if address == 0 {
+        return;
+    }
+    let show: unsafe extern "stdcall" fn(i32) -> i32 = core::mem::transmute(address);
+    if hide {
+        if cursor_debt == 0 {
+            loop {
+                cursor_debt += 1;
+                if show(0) < 0 {
+                    break;
+                }
+            }
+        }
+    } else {
+        while cursor_debt > 0 {
+            show(1);
+            cursor_debt -= 1;
+        }
+    }
+}
+// Drag input is sampled with the UI cursor, then consumed on the current
+// player frame. Never retain/dereference a native frame across level changes.
+static mut map_dragging: bool = false;
+static mut map_ready: bool = false;
+static mut map_size: (i32, i32) = (0, 0);
+static mut map_delta: (i32, i32) = (0, 0);
+
+#[cfg_attr(isles_test, no_mangle)]
+unsafe extern "C" fn map_pan_frame(base: *mut i8, frame: *mut i8) {
+    let (dx, dy) = map_delta;
+    map_delta = (0, 0);
+    if (dx == 0 && dy == 0)
+        || (base.add(0x27f4c) as *const i32).read_unaligned() != 1024
+        || (base.add(0x27eac) as *const i32).read_unaligned() != 0
+    {
+        return;
+    }
+    // Player routine +0x2c owns the native map_target entity (created at
+    // 0x1f19da); keyboard map movement at 0x1923e9 edits its X/Y at +16/+20.
+    let target = (frame.add(0x2c) as *const *mut i32).read_unaligned();
+    if target.is_null() {
+        return;
+    }
+    for (axis, delta) in [(0, -dx), (1, dy)] {
+        let value = target
+            .add(4 + axis)
+            .read_unaligned()
+            .saturating_add(delta * 1600);
+        target.add(4 + axis).write_unaligned(value);
+        // Native camera destination, also maintained after keyboard panning.
+        (frame.add(0x20 + axis * 4) as *mut i32).write_unaligned(value);
+    }
+}
+
 #[cfg_attr(isles_test, no_mangle)]
 unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
     let mut s: *mut State = base.offset(0x196600_isize).offset(-0x45_isize) as *mut State;
     init_state(s);
+    let was_dragging = map_dragging;
+    let was_ready = map_ready;
+    map_dragging = false;
+    map_ready = false;
+    map_delta = (0, 0);
     core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).back), 0);
     core::ptr::write_unaligned(
         core::ptr::addr_of_mut!((*s).click),
@@ -176,6 +241,7 @@ unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
     let mut left: i32 = key(base, S_mouse_left);
     let mut right: i32 = key(base, S_mouse_right);
     if focused == 0 {
+        cursor_visibility(base, false);
         if ((s).read_unaligned()).clipped != 0 {
             ::core::mem::transmute::<
                 isize,
@@ -216,6 +282,13 @@ unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
         return;
     }
     let mut context: i32 = menu_context(base);
+    if (base.add(0x275c0) as *const i32).read_unaligned() != 0 {
+        context = if panel(base, 0x26a74) != 0 || panel(base, 0x273d8) != 0 {
+            3
+        } else {
+            2
+        };
+    }
     let mut capture: i32 = ((s).read_unaligned()).enabled;
     capture = (capture != 0 && isles_feature(ISLES_CURSOR_CAPTURE) != 0) as i32;
     if capture != 0 {
@@ -268,6 +341,13 @@ unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
     {
         return;
     }
+    cursor_visibility(
+        base,
+        point[0] >= origin[0]
+            && point[0] < origin[0] + width
+            && point[1] >= origin[1]
+            && point[1] < origin[1] + height,
+    );
     let mut x: i32 = (point[0_usize] - origin[0_usize]) * 640 / width;
     let mut y: i32 = (point[1_usize] - origin[1_usize]) * 360 / height;
     if context != 0 || ((s).read_unaligned()).enabled == 0 {
@@ -287,7 +367,25 @@ unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
         && ((s).read_unaligned()).focused != 0
         && context != 0
         && ((s).read_unaligned()).ui_context != 0) as i32;
-    let mut moved: i32 = (x != ((s).read_unaligned()).mx || y != ((s).read_unaligned()).my) as i32;
+    map_ready = (base.add(0x27f4c) as *const i32).read_unaligned() == 1024
+        && (base.add(0x27f48) as *const i32).read_unaligned() == 0
+        && (base.add(0x2803c) as *const i32).read_unaligned() == 0
+        && (base.add(0x27eac) as *const i32).read_unaligned() == 0
+        && isles_feature(ISLES_MENU_MOUSE) != 0
+        && isles_menu_visible() == 0
+        && (28..612).contains(&x)
+        && (28..332).contains(&y);
+    if map_ready && was_ready && map_size == (width, height) && left != 0 {
+        map_dragging = clicked != 0 || was_dragging;
+        if was_dragging {
+            map_delta = (x - s.read_unaligned().mx, y - s.read_unaligned().my);
+        }
+    }
+    map_size = (width, height);
+    let mut moved: i32 = (x != ((s).read_unaligned()).mx
+        || y != ((s).read_unaligned()).my
+        || context != s.read_unaligned().ui_context
+        || s.read_unaligned().focused == 0) as i32;
     core::ptr::write_unaligned(
         core::ptr::addr_of_mut!((*s).back),
         (right != 0
@@ -320,31 +418,29 @@ unsafe extern "C" fn ui_mouse(mut base: *mut i8) {
         return;
     }
     if (base.offset(0x275c0_isize) as *mut i32).read_unaligned() != 0 && mode == 0 {
-        let mut col: i32 = hit_rows(y, x, 31, 31, 246, 41, 40, 6);
-        let mut row: i32 = hit_rows(x, y, 31, 31, 246, 41, 40, 6);
-        if col != 0 && row != 0 && (moved != 0 || clicked != 0) {
-            core::ptr::write_unaligned(
-                core::ptr::addr_of_mut!(*(base.offset(0x2907c_isize) as *mut i32)),
-                (31_i32 + (col - 1) * 41) * 1024,
-            );
-            core::ptr::write_unaligned(
-                core::ptr::addr_of_mut!(*(base.offset(0x29080_isize) as *mut i32)),
-                (31_i32 + (row - 1) * 41) * 1024,
-            );
-            core::ptr::write_unaligned(
-                core::ptr::addr_of_mut!(*(base.offset(0x29084_isize) as *mut i32)),
-                ((row - 1) * 6 + col) * 1024,
-            );
-            ::core::mem::transmute::<
-                isize,
-                Option<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32) -> ()>,
-            >((base.offset(0x5d0_isize) as *mut i32).read_unaligned() as isize)
-            .unwrap_unchecked()(0, 0, 0, 0, 0, 0);
+        // A dialog owns input until its native panel closes. Selection itself
+        // calls native code that hides dialogs, so never hover through them.
+        if context == 3 || (base.add(0x2ad9c) as *const i32).read_unaligned() != 0 {
+            return;
         }
-        core::ptr::write_unaligned(
-            core::ptr::addr_of_mut!((*s).click),
-            (clicked != 0 && col != 0 && row != 0) as i32,
-        );
+        let merchant = x >= 364
+            && (base.add(0x28044) as *const i32).read_unaligned() != 0
+            && panel(base, 0x2804c) != 0;
+        let origin = if merchant { 364 } else { 31 };
+        // Include grid seams: every pixel inside the grid belongs to a cell.
+        let col = hit_rows(y, x, 31, origin, 246, 41, 41, 6);
+        let row = hit_rows(x, y, origin, 31, 246, 41, 41, 6);
+        if col != 0 && row != 0 && (moved != 0 || clicked != 0) {
+            (base.add(0x2907c) as *mut i32).write_unaligned((origin + (col - 1) * 41) * 1024);
+            (base.add(0x29080) as *mut i32).write_unaligned((31 + (row - 1) * 41) * 1024);
+            (base.add(0x29084) as *mut i32)
+                .write_unaligned(((row - 1) * 6 + col + if merchant { 36 } else { 0 }) * 1024);
+            core::mem::transmute::<i32, unsafe extern "C" fn(i32, i32, i32, i32, i32, i32)>(
+                (base.add(0x5d0) as *const i32).read_unaligned(),
+            )(0, 0, 0, 0, 0, 0);
+        }
+        core::ptr::addr_of_mut!((*s).click)
+            .write_unaligned((clicked != 0 && col != 0 && row != 0) as i32);
         return;
     }
     if panel(base, S_config_pan) != 0 {
@@ -931,6 +1027,26 @@ unsafe extern "C" fn world_interaction(
     }
     crossed
 }
+// Shared explicit-use dispatch for free and native movement. Never sets the
+// native attack/action input: R may open/advance context or use a world object.
+#[inline(never)]
+unsafe fn interact_only(base: *mut i8, s: *mut State, ent: *mut i32, frame: *mut i8) {
+    if (base.offset(0x268d4_isize) as *mut i32).read_unaligned() != 0
+        && (base.offset(0x26884_isize) as *mut i32).read_unaligned() != 0
+    {
+        ::core::mem::transmute::<isize, Option<unsafe extern "C" fn() -> ()>>(
+            (base.offset(0x26c_isize) as *mut i32).read_unaligned() as isize,
+        )
+        .unwrap_unchecked()();
+    } else if (base.offset(0x268d4_isize) as *mut i32).read_unaligned() == 0
+        && world_interaction(base, s, ent) != 0
+    {
+        core::ptr::write_unaligned(
+            core::ptr::addr_of_mut!(*(frame.offset(0x18_isize) as *mut i32)),
+            1024,
+        );
+    }
+}
 #[no_mangle]
 /// # Safety
 /// Call only on the game thread. `base` must address the supported, initialized
@@ -962,6 +1078,7 @@ pub unsafe extern "C" fn controller(mut base: *mut i8, mut frame: *mut i8) {
         as *mut *mut i32)
         .read_unaligned();
     init_state(s);
+    map_pan_frame(base, frame);
     core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).frame), frame as i32);
     let mut flight: *mut Flight = base.offset(0x196690_isize).offset(-0x45_isize) as *mut Flight;
     if ((flight).read_unaligned()).magic != 0x464c5931
@@ -982,7 +1099,7 @@ pub unsafe extern "C" fn controller(mut base: *mut i8, mut frame: *mut i8) {
     }
     let mut equals: i32 = key(
         base,
-        isles_shortcuts[((isles_profile()).read_unaligned()).settings.flight_key as usize].offset,
+        isles_shortcuts[((isles_profile()).read_unaligned()).settings.flight_key as usize].offset(),
     );
     let mut fly_press: i32 = (equals != 0 && ((flight).read_unaligned()).down == 0) as i32;
     core::ptr::write_unaligned(core::ptr::addr_of_mut!((*flight).down), equals);
@@ -1005,19 +1122,13 @@ pub unsafe extern "C" fn controller(mut base: *mut i8, mut frame: *mut i8) {
         && !cam.is_null()
         && ((s).read_unaligned()).enabled != 0
         && ((base.offset(0x2afb0_isize) as *mut *mut i32).read_unaligned()).read_unaligned() != 0
-        && (base.offset(0x2803c_isize) as *mut i32).read_unaligned() == 0
-        && (base.offset(0x275c0_isize) as *mut i32).read_unaligned() == 0
-        && (base.offset(0x27f4c_isize) as *mut i32).read_unaligned() == 0
         && (base.offset(0x27eac_isize) as *mut i32).read_unaligned() == 0
         && (base.offset(0x28680_isize) as *mut i32).read_unaligned() > 0
-        && panel(base, S_quest_pan) == 0
-        && panel(base, S_config_pan) == 0
-        && panel(base, 0x273f4) == 0
-        && panel(base, 0x2688c) == 0
-        && panel(base, 0x26890) == 0) as i32;
+        && menu_context(base) == 0) as i32;
     let mut light: i32 = key(
         base,
-        isles_shortcuts[((isles_profile()).read_unaligned()).settings.lighting_key as usize].offset,
+        isles_shortcuts[((isles_profile()).read_unaligned()).settings.lighting_key as usize]
+            .offset(),
     );
     let mut light_press: i32 = (light != 0 && ((s).read_unaligned()).light_down == 0) as i32;
     core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).light_down), light);
@@ -1100,6 +1211,12 @@ pub unsafe extern "C" fn controller(mut base: *mut i8, mut frame: *mut i8) {
         );
         core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).dx), ((s).read_unaligned()).dy);
         core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).bump_timer), 0);
+        if key(base, S_key_r) != 0
+            && (*s).use_down == 0
+            && (base.add(0x2868c) as *const i32).read_unaligned() == 0
+        {
+            interact_only(base, s, ent, frame);
+        }
         core::ptr::write_unaligned(
             core::ptr::addr_of_mut!((*s).use_down),
             (key(base, S_key_r) != 0
@@ -1478,29 +1595,16 @@ pub unsafe extern "C" fn controller(mut base: *mut i8, mut frame: *mut i8) {
         && ((base.offset(0x2869c_isize) as *mut i32).read_unaligned() >= 5 * 1024
             || ((profile).read_unaligned()).god_mode != 0
                 && ((profile).read_unaligned()).completed != 0)
-        && (((s).read_unaligned()).collision != 0 || ((s).read_unaligned()).moved == 0)
         && (base.offset(0x268d4_isize) as *mut i32).read_unaligned() == 0
-        && ((s).read_unaligned()).bump_timer <= 0) as i32;
+        // Movement clears stale context. Refresh it immediately while approaching,
+        // even when sliding or still moving; throttle only stationary bumps.
+        && (((s).read_unaligned()).moved != 0 || ((s).read_unaligned()).bump_timer <= 0))
+        as i32;
     if ((flight).read_unaligned()).flying == 0
         && (base.offset(0x2868c_isize) as *mut i32).read_unaligned() == 0
         && (press != 0 || bump != 0)
     {
-        if press != 0
-            && (base.offset(0x268d4_isize) as *mut i32).read_unaligned() != 0
-            && (base.offset(0x26884_isize) as *mut i32).read_unaligned() != 0
-        {
-            ::core::mem::transmute::<isize, Option<unsafe extern "C" fn() -> ()>>(
-                (base.offset(0x26c_isize) as *mut i32).read_unaligned() as isize,
-            )
-            .unwrap_unchecked()();
-        } else if (base.offset(0x268d4_isize) as *mut i32).read_unaligned() == 0
-            && world_interaction(base, s, ent) != 0
-        {
-            core::ptr::write_unaligned(
-                core::ptr::addr_of_mut!(*(frame.offset(0x18_isize) as *mut i32)),
-                1024,
-            );
-        }
+        interact_only(base, s, ent, frame);
         core::ptr::write_unaligned(core::ptr::addr_of_mut!((*s).bump_timer), 5 * 1024);
     }
     if (base.offset(0x2868c_isize) as *mut i32).read_unaligned() == 0 {
@@ -1572,29 +1676,9 @@ pub unsafe extern "C" fn rebind(mut base: *mut i8, mut original: i32, mut kind: 
             0
         };
     }
-    if kind == 2 {
-        return if original != 0 || key(base, S_key_cuu) != 0 {
-            1024
-        } else {
-            0
-        };
-    }
-    if kind == 3 {
-        return if original != 0 || key(base, S_key_cud) != 0 {
-            1024
-        } else {
-            0
-        };
-    }
-    if kind == 4 {
-        return if original != 0 || key(base, S_key_cul) != 0 {
-            1024
-        } else {
-            0
-        };
-    }
-    if kind == 5 {
-        return if original != 0 || key(base, S_key_cur) != 0 {
+    if (2..=5).contains(&kind) {
+        let offset = [S_key_cuu, S_key_cud, S_key_cul, S_key_cur][(kind - 2) as usize];
+        return if original != 0 || key(base, offset) != 0 {
             1024
         } else {
             0
@@ -1604,20 +1688,17 @@ pub unsafe extern "C" fn rebind(mut base: *mut i8, mut original: i32, mut kind: 
     let mut captured: i32 = (((s).read_unaligned()).magic == 0x43414c4d
         && ((s).read_unaligned()).enabled != 0
         && ((s).read_unaligned()).active != 0
-        && (base.offset(0x2803c_isize) as *mut i32).read_unaligned() == 0
-        && (base.offset(0x275c0_isize) as *mut i32).read_unaligned() == 0
-        && (base.offset(0x27f4c_isize) as *mut i32).read_unaligned() == 0
         && (base.offset(0x27eac_isize) as *mut i32).read_unaligned() == 0
         && (base.offset(0x28680_isize) as *mut i32).read_unaligned() > 0
-        && panel(base, S_quest_pan) == 0
-        && panel(base, S_config_pan) == 0
-        && panel(base, 0x273f4) == 0
-        && panel(base, 0x2688c) == 0
-        && panel(base, 0x26890) == 0) as i32;
+        && menu_context(base) == 0) as i32;
     let mut pressed: i32 = original;
     if kind == 0 {
-        pressed |=
-            (key(base, S_key_r) != 0 || captured != 0 && key(base, S_mouse_left) != 0) as i32;
+        // Reserve R for interaction, even if native Activate was rebound to R.
+        pressed = if key(base, S_key_r) != 0 {
+            0
+        } else {
+            original | (captured != 0 && key(base, S_mouse_left) != 0) as i32
+        };
     }
     if kind == 1 {
         pressed |=

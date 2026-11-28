@@ -7,9 +7,41 @@ import tempfile
 import install
 import assemble_runtime
 import help_text
+import flora_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKUP = 'isles-original-backup'
+
+def require_closed(root):
+    # Linux/Proton: only match the game process, never the calling installer.
+    proc=Path('/proc')
+    if not proc.exists(): return
+    for entry in proc.iterdir():
+        if not entry.name.isdigit(): continue
+        try:
+            name=(entry/'comm').read_text().strip().lower()
+            if name == 'rpg_001.exe' and (entry/'cwd').resolve() == root.resolve():
+                raise ValueError('Save and close the game before installing or restoring.')
+        except (OSError, PermissionError): pass
+
+def apply_changes(root, changes):
+    for name, before, after in changes:
+        path=root/name
+        if path.is_symlink() or (path.read_bytes() if path.exists() else None) != before:
+            raise ValueError('Files changed during preparation: '+name)
+    applied=[]
+    try:
+        for name, before, after in changes:
+            path=root/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if after is None: path.unlink(missing_ok=True)
+            else: install.write_atomic(path, after)
+            applied.append((path,before))
+    except Exception:
+        for path,before in reversed(applied):
+            if before is None: path.unlink(missing_ok=True)
+            else: install.write_atomic(path,before)
+        raise
 
 def original_for(root, current):
     if install.digest(current) == install.ORIGINAL_SHA256:
@@ -42,26 +74,32 @@ def manage(action, root):
         if state and current_hash == state['executable_sha256']:
             if not module.exists() or install.digest(module.read_bytes()) != state['module_sha256']:
                 raise ValueError('Installed runtime module is missing or changed. Close the game, move any changed isles.bin aside, then reinstall.')
-            print('Isles of the Caliph installed; executable and runtime verified.')
+            flora_assets.verify(root, state.get('flora_sha256', {}))
+            print('Isles of the Caliph installed; executable, runtime and scenery verified.')
         else:
             print('Supported game/control mod. Isles runtime is not installed.')
         return
+    require_closed(root)
     if action == 'restore':
         if module.exists() and (not state or install.digest(module.read_bytes()) != state['module_sha256']):
             raise ValueError('Unrecognized isles.bin; refusing to remove it.')
         original = original_for(root, current)
-        install.write_atomic(game, original)
-        if module.exists():
-            module.unlink()
+        flora_changes, _ = flora_assets.prepare(root, state.get('flora_sha256', {}) if state and current_hash != install.ORIGINAL_SHA256 else {}, restore=True)
+        restore_changes=flora_changes+[('RPG_001.exe',current,original)]
+        if module.exists(): restore_changes.append(('isles.bin',module.read_bytes(),None))
         if state and state.get('help_sha256') and help_file.exists() and help_backup.exists():
             if install.digest(help_file.read_bytes()) == state['help_sha256']:
-                install.write_atomic(help_file, help_backup.read_bytes())
+                restore_changes.append(('strings/English/Strings_Menu.txt',help_file.read_bytes(),help_backup.read_bytes()))
             else:
                 print('Independently edited help text retained.')
+        apply_changes(root, restore_changes)
         # Keep original backup, installation metadata and per-save profiles.
         print('Original executable restored. Player saves and mod profiles retained.')
         return
     original = original_for(root, current)
+    if state and state.get('experiment'):
+        raise ValueError('Experimental scenery requires migration to original models before normal installation.')
+    flora_changes, flora_hashes = flora_assets.prepare(root, state.get('flora_sha256', {}) if state and current_hash != install.ORIGINAL_SHA256 else {})
     if module.exists() and (not state or install.digest(module.read_bytes()) != state['module_sha256']):
         raise ValueError('Unrecognized isles.bin; no files changed.')
     with tempfile.TemporaryDirectory(prefix='isles-stage-') as td:
@@ -88,28 +126,14 @@ def manage(action, root):
             install.write_atomic(help_backup, previous_help)
     previous_module = module.read_bytes() if module.exists() else None
     previous_state = state_path.read_bytes() if state_path.exists() else None
-    metadata = json.dumps(dict(version='0.1.3-alpha', executable_sha256=install.digest(exe_data),
+    metadata = json.dumps(dict(version='0.1.20-alpha', build_flavor='debug' if module_data[48:52]==b'DBG1' else 'production', executable_sha256=install.digest(exe_data),
                                module_sha256=install.digest(module_data),
-                               help_sha256=install.digest(updated_help) if updated_help else None), indent=2).encode()+b'\n'
-    try:
-        install.write_atomic(module, module_data)
-        install.write_atomic(game, exe_data)
-        if updated_help is not None:
-            install.write_atomic(help_file, updated_help)
-        install.write_atomic(state_path, metadata)
-    except Exception:
-        install.write_atomic(game, current)
-        if updated_help is not None:
-            install.write_atomic(help_file, previous_help)
-        if previous_module is None:
-            module.unlink(missing_ok=True)
-        else:
-            install.write_atomic(module, previous_module)
-        if previous_state is None:
-            state_path.unlink(missing_ok=True)
-        else:
-            install.write_atomic(state_path, previous_state)
-        raise
+                               help_sha256=install.digest(updated_help) if updated_help else None, flora_sha256=flora_hashes), indent=2).encode()+b'\n'
+    changes=flora_changes+[('isles.bin',previous_module,module_data),('RPG_001.exe',current,exe_data)]
+    if updated_help is not None: changes.append(('strings/English/Strings_Menu.txt',previous_help,updated_help))
+    changes.append((BACKUP+'/installed.json',previous_state,metadata))
+    require_closed(root)
+    apply_changes(root,changes)
     print('Isles of the Caliph installed. Launch normally; F6 opens Mod Settings after loading a save.')
 
 def main():

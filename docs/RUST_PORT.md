@@ -1,6 +1,6 @@
 # Rust port — October 13, 2026
 
-The current mod core and loader are implemented in Rust. The port preserves the supported game/build, engine offsets, frame/event entry points, movement and collision behavior, menus, shortcuts, resource rules, enemy unlocks/spawning, Options/audio changes and save-bound profile format. The assembly register/flag bridges and the verified legacy fallback patch bytes remain in place. Build, installation, verification and packaging utilities remain Python.
+The current mod core and loader are implemented in Rust. The port preserves the supported game/build, engine offsets, frame/event entry points, movement and collision behavior, menus, shortcuts, resource rules, enemy unlocks/spawning, Options/audio changes and save-bound profile format. The assembly register/flag bridges and the verified legacy fallback patch bytes remain in place. Build, verification and packaging utilities remain Python. A separate Rust installer backend and native Linux Ply GUI now complement the Python installer; see ../installer/README.md.
 
 ## Source and build
 

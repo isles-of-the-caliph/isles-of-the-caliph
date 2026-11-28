@@ -1,0 +1,15 @@
+Ember Tide — reference-informed revision
+
+Original instrumental composition and sample-free synthesis created for this
+project. No commercial recording, vocal, lyrics or melody transcription is
+embedded. The reference supplied by the user informed broad tempo, rhythmic
+activity and tonal balance only.
+
+The bundled ember-tide.ogg is the approved second draft: 84 BPM, 16 bars,
+48 kHz stereo, 2194286 frames (about 45.714 seconds). The whole decoded track
+repeats continuously. Circular effect tails connect its ending to its start.
+
+Mute is checked on every launch. No audio device is opened until the user
+unchecks Mute. Checking it pauses playback; unchecking resumes the loop. Closing
+the installer stops playback. The audio is embedded; no separate media player,
+network connection or external music file is needed.

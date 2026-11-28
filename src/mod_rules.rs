@@ -10,6 +10,8 @@ pub const ISLES_ENEMY_TYPES: i32 = 128;
 pub const ISLES_PENALTY_STEP: u32 = 60000_u32;
 pub const ISLES_PENALTY_MAX: u32 = 900000_u32;
 pub const ISLES_DEFAULT_FEATURES: u32 = 127_u32;
+// Fixed flora is opt-in (bit 128), independent of default features.
+const ISLES_ALLOWED_FEATURES: u32 = ISLES_DEFAULT_FEATURES | 128;
 pub const ISLES_SHORTCUT_COUNT: i32 = 55;
 #[no_mangle]
 /// # Safety
@@ -44,7 +46,7 @@ pub unsafe extern "C" fn isles_defaults(
 pub unsafe extern "C" fn isles_valid(mut p: *const IslesProfile) -> i32 {
     ((*p).schema == ISLES_SCHEMA as IslesU32
         && ((*p).profile_id_lo != 0 || (*p).profile_id_hi != 0)
-        && (*p).settings.features & !ISLES_DEFAULT_FEATURES == 0
+        && (*p).settings.features & !ISLES_ALLOWED_FEATURES == 0
         && (*p).settings.sensitivity_milli >= 1
         && (*p).settings.sensitivity_milli <= 2000
         && (*p).settings.speed_milli >= 1000

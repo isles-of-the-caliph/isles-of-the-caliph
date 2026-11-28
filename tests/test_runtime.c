@@ -172,6 +172,22 @@ void _start(void){
     m->row=3;key_values[5]=1024;extension_tick(base,0);
     CHECK(m->clock_hour==17 && m->clock_base_hour==18 && m->clock_adjusted);
     key_values[5]=0;V(0x2a498)=10240;extension_tick(base,0);CHECK(m->clock_hour==17);
+#ifdef ISLES_DEBUG_TRAVEL
+    /* Debug destinations require Enter/click, not horizontal navigation.
+       A missing native frame defers loading until a real player callback. */
+    m->page=4;m->row=0;
+    key_values[5]=1024;extension_tick(base,0);CHECK(m->open);
+    key_values[5]=0;extension_tick(base,0);
+    key_values[6]=1024;extension_tick(base,0);CHECK(m->open);
+    key_values[6]=0;extension_tick(base,0);
+    V(0x2868c)=1024;key_values[7]=1024;extension_tick(base,0);CHECK(m->open);
+    key_values[7]=0;extension_tick(base,0);V(0x2868c)=0;
+    V(0x196690-0x45+12)=1024;key_values[7]=1024;extension_tick(base,0);CHECK(m->open);
+    key_values[7]=0;extension_tick(base,0);V(0x196690-0x45+12)=0;
+    key_values[7]=1024;extension_tick(base,0);CHECK(!m->open);
+    extension_tick(base,0);CHECK(!m->open);
+    key_values[7]=0;extension_tick(base,0);
+#endif
     U *h=(U *)allocation;int target=0;
     ((void (*)(char *,char *,int))(allocation+h[11]))(base,(char *)&target,2);
     CHECK(p->settings.features==127 && !p->completed && !p->penalty_ms);
