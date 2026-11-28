@@ -1,4 +1,4 @@
-ISLES OF THE CALIPH — 0.1.21-alpha
+ISLES OF THE CALIPH — 0.1.22-alpha
 Unofficial quality-of-life mod for Islands of the Caliph.
 MIT license applies to this mod's code only. Supply your own game copy.
 Supports Steam build 20356265 / game 1.3.4. Developed and tested on Linux/Proton.

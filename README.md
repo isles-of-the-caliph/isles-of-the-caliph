@@ -1,6 +1,6 @@
 # Isles of the Caliph
 
-An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.21-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
+An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.22-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
 
 ## Features and changes
 
@@ -37,12 +37,21 @@ Choose your operating system and **release** for normal play. **Debug** adds the
 
 Launch the game through Steam. Use `check` to verify or `restore` to remove the mod. Keep the installer's original-file backup. The mod-only ZIP includes `tools/install_runtime.py` for players who prefer Python. The [installer guide](installer/README.md) gives usage and recovery details. Linux/Proton is the gameplay-tested platform. Native Windows gameplay still needs hands-on validation.
 
-## Build the mod
+## Build on Linux
 
-Use an x86_64 Linux build host. Install Rust via rustup, Python 3.9+, GNU binutils and GCC with i386 support. On Ubuntu, the compiler packages are `gcc-multilib` and `binutils`. Run from the checkout root.
+From the checkout root on x86_64 Linux, build both the mod and the native installer with one command. Use `debug` in place of `release` for the debug downloads.
 
 ```sh
-rustup show
+./build.sh release
+```
+
+On Bazzite with rustup, Python 3.9+, GCC and GNU binutils available, this command links the launcher to the desktop’s installed ALSA runtime. It writes both ZIPs and their checksums to `dist/`.
+
+## Build the mod
+
+Use an x86_64 Linux host with rustup, Python 3.9+, GNU binutils and GCC with i386 support for the test fixtures. On Ubuntu, the compiler packages are `gcc-multilib` and `binutils`. Run from the checkout root.
+
+```sh
 python3 tools/build_runtime.py
 python3 tools/package_release.py --platform linux
 python3 tools/package_release.py --platform windows
@@ -52,7 +61,7 @@ The pinned Rust 1.99.0 toolchain builds the shared i586 payload in `build/runtim
 
 ## Build the installer
 
-Start with the desired mod build. The native installer embeds four generated files from `build/runtime/` at compile time.
+The native installer embeds four files from `build/runtime/` at compile time. The Linux helper builds them from the current source. Windows takes them from the matching Linux build.
 
 | Input | Purpose |
 | --- | --- |
@@ -62,31 +71,13 @@ Start with the desired mod build. The native installer embeds four generated fil
 
 ### Linux x86_64
 
-The GUI uses ALSA for the launcher's optional music. To compile it, install `pkg-config` and `libasound2-dev` on Ubuntu, or `pkgconf-pkg-config` and `alsa-lib-devel` in a Fedora development environment. Run `pkg-config --modversion alsa` in the shell you will use to build.
-
-On **Bazzite with the Freedesktop 26.08 SDK already installed**, you can use the SDK’s ALSA development files for a native build. If `pkg-config` reports that it cannot find `alsa.pc`, run these commands from the repository root in Bash. The linker directory exposes just the SDK's ALSA library to the host compiler.
+Build, test and package the GUI and CLI from a fresh checkout. The helper builds the matching mod first. Add `--debug` to switch both components to debug.
 
 ```sh
-sdk_lib="$(flatpak info --show-location org.freedesktop.Sdk//26.08)/files/lib/x86_64-linux-gnu"
-mkdir -p build/alsa-link
-ln -sfn "$sdk_lib/libasound.so" build/alsa-link/libasound.so
-export PKG_CONFIG_PATH="$sdk_lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-export LIBRARY_PATH="$PWD/build/alsa-link${LIBRARY_PATH:+:$LIBRARY_PATH}"
-pkg-config --modversion alsa
-```
-
-Build and test the native GUI and CLI together in the same shell. Use a release mod for this example.
-
-```sh
-python3 tools/build_runtime.py
 python3 tools/build_installer.py linux --gui --test
 ```
 
-For the command-line executable alone, build the release mod above, then run the following. This build can run on a Linux host with no ALSA development package.
-
-```sh
-cargo build --manifest-path installer/Cargo.toml --target x86_64-unknown-linux-gnu --release --locked --bin isles-installer
-```
+The GUI links directly to `libasound.so.2` for its optional music. Bazzite supplies it with the desktop. To package an existing matching mod, add `--prebuilt-runtime`. For a CLI-only installer, omit `--gui`.
 
 ### Windows x86_64
 
@@ -96,9 +87,7 @@ Use a Windows checkout of the same revision, with Python, rustup and Visual Stud
 py -3 tools/build_installer.py windows --test
 ```
 
-For debug installers, build the mod with `--debug` and pass `--debug` to the installer command. The installer checks the embedded flavor during compilation. Cargo compiles the host application in its release or debug profile. The game runtime uses size optimization in both flavors to fit the game's loader. Installer ZIPs and their SHA-256 files appear in `dist/`. Compiled executables are under `installer/target/<target>/<profile>/`.
-
-To build both the mod and the native installer on Linux, run **`./build.sh release`** or **`./build.sh debug`** from a checkout. Each invocation prepares the two Linux downloads.
+For a Windows debug installer, copy the debug mod files and pass `--debug` to the installer command. The installer checks the embedded flavor during compilation. Cargo compiles the host application in its release or debug profile. The game runtime uses size optimization in both flavors to fit the game's loader. Installer ZIPs and their SHA-256 files appear in `dist/`. Compiled executables are under `installer/target/<target>/<profile>/`.
 
 ## Tests and GitHub releases
 
@@ -113,7 +102,7 @@ python3 tools/verify_rust_install.py \
   /path/to/vanilla/RPG_001.exe
 ```
 
-Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.21` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
+Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.22` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
 
 ## Credits and license
 

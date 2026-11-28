@@ -4,6 +4,8 @@ Run commands from the repository root. Runtime building needs no game copy or do
 
 ## Requirements
 
+For a native build on Bazzite, see the [Linux build instructions](../README.md#build-on-linux).
+
 - Rust **1.99.0**, pinned in `rust-toolchain.toml`, with `i586-unknown-linux-gnu`. Install rustup, then run `rustup show` from this repository to install the pinned toolchain and target. The runtime has no third-party Rust dependencies.
 - Python 3.9 or newer, using the standard library.
 - GCC/cc with `-m32` support for the test fixtures, and GNU binutils (`as`, `ld`, `objcopy`, `objdump`, `nm`, `readelf`).
@@ -79,18 +81,15 @@ Legacy `tools/build.py build`, `tools/install.py`, preview tools and `verify_ins
 
 ## Native Linux installer GUI
 
-See [installer/README.md](../installer/README.md) for the Ply GUI and CLI. After building the runtime payload, build the GUI with:
+See [installer/README.md](../installer/README.md) for the Ply GUI and CLI. From the checkout root, build the runtime, test the installer and package both Linux executables together.
 
 ```sh
-cargo build --manifest-path installer/Cargo.toml --features gui --bin isles-launcher --target x86_64-unknown-linux-gnu --release --locked
-python3 tools/package_installer.py linux --gui
+python3 tools/build_installer.py linux --gui --test
 ```
 
 This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. The public Windows download uses the CLI.
 
-The optional native GUI audio backend requires pkg-config and ALSA development files
-(alsa-lib-devel on Fedora, libasound2-dev on Debian/Ubuntu). Runtime playback uses
-the desktop audio device. The GUI starts muted and opens audio only on unmute.
+The native GUI links to the installed `libasound.so.2` for optional audio. The target-specific Cargo configuration supplies the library name to the pinned ALSA bindings, which ship their Rust declarations. The GUI starts muted and opens the device on unmute.
 
 The installer patches miniquad-ply through `installer/vendor/miniquad-ply` for fixed-size window constraints and desktop-DPI sizing. Keep the vendor source and its licenses; `installer/vendor-files.txt` is the source-package allowlist. Details are in its `ISLES-PATCHES.md`.
 

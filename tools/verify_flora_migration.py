@@ -24,7 +24,7 @@ def main():
         tool=Path(migrate_flora.__file__)
         subprocess.run([sys.executable,str(tool),str(root),'--install'],check=True)
         state=json.loads((root/'isles-original-backup/installed.json').read_text())
-        assert state['version']=='0.1.21-alpha' and 'experiment' not in state
+        assert state['version']=='0.1.22-alpha' and 'experiment' not in state
         flora_assets.verify(root,state['flora_sha256'])
         for _ in range(2):
             subprocess.run([sys.executable,str(tool),str(root),'--restore'],check=True)

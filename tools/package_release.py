@@ -28,10 +28,10 @@ def main():
     if debug != args.debug:
         raise ValueError('Build flavor mismatch: rebuild with matching --debug (or omit it for production).')
     dest=ROOT/'dist';dest.mkdir(exist_ok=True)
-    archive=dest/('isles-of-the-caliph-0.1.21-alpha'+('-debug' if debug else '')+'.zip')
+    archive=dest/('isles-of-the-caliph-0.1.22-alpha'+('-debug' if debug else '')+'.zip')
     if args.platform:
         flavor = 'debug' if debug else 'release'
-        archive = dest / f'isles-mod-0.1.21-alpha-{args.platform}-x86_64-{flavor}.zip'
+        archive = dest / f'isles-mod-0.1.22-alpha-{args.platform}-x86_64-{flavor}.zip'
     contents={name:(ROOT/name).read_bytes() for name in owned}
     contents['SHA256SUMS.txt']=''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n'
                                       for name,data in sorted(contents.items())).encode()

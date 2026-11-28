@@ -3,3 +3,8 @@ target = "i586-unknown-linux-gnu"
 
 [target.i586-unknown-linux-gnu]
 rustflags = ["-C", "relocation-model=pie", "-C", "jump-tables=no"]
+
+# alsa-sys 0.3.1 ships its bindings. The native GUI only needs the ALSA
+# runtime library at link time, including on hosts without alsa.pc.
+[target.x86_64-unknown-linux-gnu.alsa]
+rustc-link-lib = ["dylib:+verbatim=libasound.so.2"]

@@ -478,7 +478,7 @@ async fn main() {
                         ui.text(text, |t|t.font(&GAME_FONT).font_size(size).wrap_mode(WrapMode::Newline).color(if size==13 {GOLD}else{CREAM}));
                     });
                 }
-                ui.text("v0.1.21 [Alpha]",|t|t.font_size(10).color(GOLD));
+                ui.text("v0.1.22 [Alpha]",|t|t.font_size(10).color(GOLD));
             });
             ui.element().width(grow!()).height(fixed!(59.)).layout(|l|l.direction(TopToBottom).gap(6)).children(|ui|{
                 ui.element().width(grow!()).height(fixed!(14.)).layout(|l|l.direction(LeftToRight).align(Left,CenterY)).children(|ui|{

@@ -113,11 +113,11 @@ jobs:
         with:
           name: mods-${{ matrix.flavor }}
           path: dist
-      - name: Install Linux GUI dependencies
+      - name: Install the Linux GUI audio runtime
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev
+          sudo apt-get install -y libasound2t64
       - name: Build, test and check the native downloads
         shell: bash
         env:
@@ -125,9 +125,12 @@ jobs:
           FLAVOR: ${{ matrix.flavor }}
           PYTHONUTF8: '1'
         run: |
-          options=(--test)
+          options=(--test --prebuilt-runtime)
           gui=()
-          if [[ "$PLATFORM" == linux ]]; then gui+=(--gui); fi
+          if [[ "$PLATFORM" == linux ]]; then
+            export ALSA_NO_PKG_CONFIG=1
+            gui+=(--gui)
+          fi
           if [[ "$FLAVOR" == debug ]]; then options+=(--debug); fi
           python tools/build_installer.py "$PLATFORM" "${options[@]}" "${gui[@]}"
           python tools/test_downloads.py "$PLATFORM" "$FLAVOR" "${gui[@]}"

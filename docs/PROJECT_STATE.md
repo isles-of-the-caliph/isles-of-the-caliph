@@ -1,5 +1,11 @@
 # Project state
 
+## 0.1.22-alpha — Linux build environment
+
+The native Linux installer helper builds a fresh matching mod by default. The combined build and the installer matrix reuse an explicitly supplied payload. The GUI links to the installed ALSA runtime using the bindings in the locked crate.
+
+On Bazzite, the release and debug helpers passed all 12 game-independent installer tests with the ALSA development package absent and ALSA pkg-config discovery disabled. Both combined builds, ZIP and checksum checks, and private disposable install/reinstall/restore checks passed. The launcher resolved the host's libasound.so.2. The local sandbox stopped the compiled i386 test fixture with SIGSYS. The Linux mod jobs in GitHub Actions run the i386 fixtures.
+
 ## 0.1.21-alpha — public builds
 
 The Linux and Windows installers embed the corresponding release or debug mod. The Linux package includes the GUI and CLI. The Windows package includes the native CLI. Pull requests run game-independent tests. Published releases with a numeric vX.Y.Z tag build that revision and attach both flavors for both platforms. Licensed-game verification stays local. See [README.md](../README.md) for commands and outputs.

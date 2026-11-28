@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the native installer against an already-built runtime and package it."""
+"""Build and package the native installer with its embedded mod."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -14,6 +14,8 @@ def main():
     parser.add_argument("--debug", action="store_true", help="Embed the debug mod and use Cargo's dev profile")
     parser.add_argument("--gui", action="store_true", help="Include the graphical launcher alongside the CLI")
     parser.add_argument("--test", action="store_true", help="Run game-independent tests on the native host")
+    parser.add_argument("--prebuilt-runtime", action="store_true",
+                        help="Embed an existing matching payload from build/runtime (default for Windows)")
     args = parser.parse_args()
     if args.platform == "linux":
         target = "x86_64-unknown-linux-gnu"
@@ -21,6 +23,16 @@ def main():
         target = "x86_64-pc-windows-msvc"
     else:
         target = "x86_64-pc-windows-gnu"
+
+    if args.platform == "linux" and sys.platform.startswith("linux") and not args.prebuilt_runtime:
+        runtime = [sys.executable, "tools/build_runtime.py"]
+        if args.debug:
+            runtime.append("--debug")
+        subprocess.run(runtime, cwd=ROOT, check=True)
+    else:
+        inputs = ("core.bin", "patches.json", "native-patches.json", "introduction.txt")
+        if not all((ROOT / "build/runtime" / name).is_file() for name in inputs):
+            parser.error("The prebuilt payload is incomplete. Copy all four matching mod files into build/runtime.")
 
     options = ["--manifest-path", "installer/Cargo.toml", "--target", target, "--locked"]
     features = []
