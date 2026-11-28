@@ -31,7 +31,7 @@ cargo clippy --manifest-path installer/Cargo.toml --features gui --target x86_64
 ISLES_TEST_ORIGINAL=/private/path/to/vanilla/RPG_001.exe cargo test --manifest-path installer/Cargo.toml --features gui --target x86_64-unknown-linux-gnu --test status_roundtrip -- --ignored
 ```
 
-The private status test uses a temporary game folder. No automated test should patch the live installation. Diagnostic `--screenshot PATH --frames 100` options capture only this GUI and exit; they send no game input.
+The private status test uses a temporary game folder and Python 3 to generate its scenery fixtures. Set `PYTHON` to an interpreter path if needed. No automated test should patch the live installation. Diagnostic `--screenshot PATH --frames 100` options capture only this GUI and exit; they send no game input.
 
 ## Command-line installer
 
