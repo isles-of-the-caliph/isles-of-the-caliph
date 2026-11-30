@@ -140,10 +140,12 @@ the game itself continues its ordinary saves/autosaves. Save-as carries the
 current profile to its destination. New game starts a fresh profile.
 
 BUILD FROM SOURCE
-Requirements: Rust 1.99.0 (pinned), Python 3.9+, GCC with i386 compilation and
-GNU binutils. Run rustup show in the source directory to install the pinned
-Rust toolchain and i586-unknown-linux-gnu target. The tests
-need an x86 Linux environment that permits running 32-bit executables.
+On x86_64 Linux or WSL2 with Nix installed, run ./build.sh from the checkout
+to build all eight Linux and Windows downloads and their checksums in dist/.
+See README.md for separate mod and installer commands. For the developer
+commands below, enter the shell with:
+  nix --extra-experimental-features 'nix-command flakes' develop
+The runtime tests need an environment that permits running 32-bit executables.
   python3 tools/build.py test
   python3 tools/test_runtime.py
   python3 tools/build_runtime.py

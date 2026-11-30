@@ -3,6 +3,9 @@
 import argparse
 import hashlib
 import json
+import os
+import tempfile
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -92,7 +95,16 @@ def main():
         binary = args.binary or ROOT / 'installer/target' / target / profile / name
         if binary.is_symlink() or not binary.is_file():
             raise ValueError(f'Expected a regular executable at {binary}')
-        data = binary.read_bytes()
+        if args.platform == 'linux' and os.environ.get('ISLES_BUILD_SHELL') == '1':
+            # Publish a conventional Linux ELF while keeping the local Nix binary runnable.
+            with tempfile.TemporaryDirectory() as td:
+                portable = Path(td) / name
+                shutil.copy2(binary, portable)
+                subprocess.run(['patchelf', '--set-interpreter', '/lib64/ld-linux-x86-64.so.2',
+                                '--remove-rpath', str(portable)], check=True)
+                data = portable.read_bytes()
+        else:
+            data = binary.read_bytes()
         if not data.startswith(b'\x7fELF' if args.platform == 'linux' else b'MZ') or core not in data:
             raise ValueError(f'{name} has the wrong format or embeds a different runtime')
         contents[name] = data

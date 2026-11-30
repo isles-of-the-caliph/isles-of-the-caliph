@@ -26,10 +26,10 @@ Choose your operating system and **release** for normal play. **Debug** adds the
 
 | Download | Linux x86_64 | Windows x86_64 |
 | --- | --- | --- |
-| `isles-installer` | Native graphical launcher and command-line installer, both with the mod embedded | Native command-line installer with the mod embedded |
+| `isles-installer` | Native graphical launcher and command-line installer, both with the mod embedded | Native graphical launcher and command-line installer, both with the mod embedded |
 | `isles-mod` | Shared mod payload and Python installer for the Proton game directory | Same payload and Python installer for the Windows game directory |
 
-**Install one download.** Close the game and extract the installer ZIP. On Linux, run `./isles-launcher`, select the game directory and choose **Patch Game**. On Windows, run the following in PowerShell from the extracted folder, substituting your Steam game path.
+**Install one download.** Close the game and extract the installer ZIP. Run `./isles-launcher` on Linux or `isles-launcher.exe` on Windows, select the game directory and choose **Patch Game**. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
 
 ```powershell
 .\isles-installer.exe install "C:\Program Files (x86)\Steam\steamapps\common\Islands of the Caliph"
@@ -37,61 +37,47 @@ Choose your operating system and **release** for normal play. **Debug** adds the
 
 Launch the game through Steam. Use `check` to verify or `restore` to remove the mod. Keep the installer's original-file backup. The mod-only ZIP includes `tools/install_runtime.py` for players who prefer Python. The [installer guide](installer/README.md) gives usage and recovery details. Linux/Proton is the gameplay-tested platform. Native Windows gameplay still needs hands-on validation.
 
-## Build on Linux
+## Build all downloads
 
-From the checkout root on x86_64 Linux, build both the mod and the native installer with one command. Use `debug` in place of `release` for the debug downloads.
+To build on GitHub without installing Nix locally, open a pull request. You can also select **Actions → Build, test and package → Run workflow** once the workflow is on the default branch. After the native checks pass, download `downloads-release` and `downloads-debug` from the workflow run. Each contains four ZIPs and their checksums.
+
+From the checkout root on **x86_64 Linux or x86_64 WSL2**, run:
 
 ```sh
-./build.sh release
+./build.sh
 ```
 
-On Bazzite with rustup, Python 3.9+, GCC and GNU binutils available, this command links the launcher to the desktop’s installed ALSA runtime. It writes both ZIPs and their checksums to `dist/`.
+Install Nix on the build host first. The script enters the locked development shell and enables flakes for this invocation. On the first build, Nix downloads the toolchains and Cargo downloads the locked installer dependencies. The build uses repository files and needs no game installation.
 
-## Build the mod
+The default writes **eight ZIPs and eight SHA-256 sidecars** under `dist/`: mod and installer for Linux and Windows, each in release and debug. Each installer ZIP contains both the GUI and CLI with the matching payload embedded in each executable. Use `./build.sh release` or `./build.sh debug` to produce the four downloads for one flavor. Each flavor builds its mod once before either installer.
 
-Use an x86_64 Linux host with rustup, Python 3.9+, GNU binutils and GCC with i386 support for the test fixtures. On Ubuntu, the compiler packages are `gcc-multilib` and `binutils`. Run from the checkout root.
+## Build the mod separately
+
+For individual build or test commands, enter the same development environment from the checkout root:
 
 ```sh
+nix --extra-experimental-features 'nix-command flakes' develop
 python3 tools/build_runtime.py
 python3 tools/package_release.py --platform linux
 python3 tools/package_release.py --platform windows
 ```
 
-The pinned Rust 1.99.0 toolchain builds the shared i586 payload in `build/runtime/`. The two platform-labelled mod ZIPs in `dist/` have identical contents. For the debug mod, add `--debug` to all three Python commands. Finish packaging one flavor before building another because they share an output directory.
+The pinned compiler produces the i586 game payload in `build/runtime/`. The two platform-labelled mod ZIPs for a flavor have identical contents. Add `--debug` to each Python command for the debug flavor.
 
-## Build the installer
+## Build the installers separately
 
-The native installer embeds four files from `build/runtime/` at compile time. The Linux helper builds them from the current source. Windows takes them from the matching Linux build.
-
-| Input | Purpose |
-| --- | --- |
-| `core.bin` | Compiled mod |
-| `patches.json` and `native-patches.json` | Changes to apply to the supported game |
-| `introduction.txt` | In-game introduction |
-
-### Linux x86_64
-
-Build, test and package the GUI and CLI from a fresh checkout. The helper builds the matching mod first. Add `--debug` to switch both components to debug.
+After building the desired mod in the Nix shell, run:
 
 ```sh
-python3 tools/build_installer.py linux --gui --test
+python3 tools/build_installer.py linux --prebuilt-runtime --gui --test
+python3 tools/build_installer.py windows --prebuilt-runtime --gui
 ```
 
-The GUI links directly to `libasound.so.2` for its optional music. Bazzite supplies it with the desktop. To package an existing matching mod, add `--prebuilt-runtime`. For a CLI-only installer, omit `--gui`.
-
-### Windows x86_64
-
-Use a Windows checkout of the same revision, with Python, rustup and Visual Studio C++ Build Tools including the Windows SDK. Copy the four generated files from the Linux build into `build/runtime/`, or download the matching `payload-release` or `payload-debug` artifact from Actions and extract its files there. Run in PowerShell.
-
-```powershell
-py -3 tools/build_installer.py windows --test
-```
-
-For a Windows debug installer, copy the debug mod files and pass `--debug` to the installer command. The installer checks the embedded flavor during compilation. Cargo compiles the host application in its release or debug profile. The game runtime uses size optimization in both flavors to fit the game's loader. Installer ZIPs and their SHA-256 files appear in `dist/`. Compiled executables are under `installer/target/<target>/<profile>/`.
+The Windows build uses the shell’s MinGW-w64 compiler, libraries and import-library tools. Both installers embed `core.bin`, `patches.json`, `native-patches.json` and `introduction.txt`. Add `--debug` to both installer commands when using a debug payload. Complete one flavor before switching because `build/runtime/` is shared.
 
 ## Tests and GitHub releases
 
-Pull requests and manual runs build both flavors. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
+Pull requests and manual runs use the same locked shell to compile both flavors. Fresh Linux and Windows runners execute the packaged GUI version check and CLI checks. Windows also executes the cross-compiled Rust test programs. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
 
 The full installation test requires a privately owned original `RPG_001.exe`. The following verifier compares the native and Python installers in disposable directories, including a repeat install, restore and checks for untouched save markers. Replace the example path with your verified original executable. The example uses a release installer, so rebuild the release payload first if your last build was debug. To verify debug instead, use `tools/build_runtime.py --debug` and the installer in the `debug/` directory. Playtesting also requires a licensed game.
 

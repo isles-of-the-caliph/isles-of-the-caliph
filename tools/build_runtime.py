@@ -95,4 +95,7 @@ def build(debug=False):
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--debug',action='store_true',help='Include developer-only F6 travel tools')
- build(debug=p.parse_args().debug)
+ args=p.parse_args()
+ import build_shell
+ build_shell.enter()
+ build(debug=args.debug)

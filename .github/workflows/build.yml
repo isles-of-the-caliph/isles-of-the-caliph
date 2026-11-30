@@ -30,63 +30,62 @@ jobs:
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
-  mod:
+  build:
     needs: select
     if: needs.select.outputs.build == 'true'
-    name: Mod / ${{ matrix.flavor }}
+    name: Build both platforms / ${{ matrix.flavor }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         flavor: [release, debug]
+    env:
+      FLAVOR: ${{ matrix.flavor }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install i386 development tools
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+      - name: Build the four downloads for this flavor
+        run: ./build.sh "$FLAVOR"
+      - name: Test the mod and installer and compile Windows test executables
         run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib binutils
-          rustup show active-toolchain
-      - name: Test and package the game mod
-        shell: bash
-        env:
-          FLAVOR: ${{ matrix.flavor }}
-        run: |
-          flags=()
-          if [[ "$FLAVOR" == debug ]]; then
-            flags+=(--debug)
-            python3 tools/test_rust.py --debug
-          else
-            python3 tools/build.py test
-          fi
-          python3 tools/test_runtime.py "${flags[@]}"
-          python3 tools/test_flora.py
-          for platform in linux windows; do
-            python3 tools/package_release.py --platform "$platform" "${flags[@]}"
-          done
-          cmp dist/isles-mod-*-linux-x86_64-"$FLAVOR".zip dist/isles-mod-*-windows-x86_64-"$FLAVOR".zip
+          nix develop --no-update-lock-file --command bash -euo pipefail -c '
+            flags=()
+            options=(--features gui --release)
+            if [[ "$FLAVOR" == debug ]]; then
+              flags+=(--debug)
+              options=(--features gui,debug-tools)
+              python3 tools/test_rust.py --debug
+            else
+              python3 tools/build.py test
+            fi
+            python3 tools/test_runtime.py "${flags[@]}"
+            python3 tools/test_flora.py
+            cmp dist/isles-mod-*-linux-x86_64-"$FLAVOR".zip dist/isles-mod-*-windows-x86_64-"$FLAVOR".zip
+            cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-unknown-linux-gnu "${options[@]}"
+            cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-pc-windows-gnu "${options[@]}" --tests --no-run --message-format=json > build/windows-tests.jsonl
+            mkdir -p build/windows-tests
+            jq -r "select(.reason == \"compiler-artifact\" and .profile.test and .executable != null) | .executable" build/windows-tests.jsonl > build/windows-tests.txt
+            test -s build/windows-tests.txt
+            while IFS= read -r exe; do cp -- "$exe" build/windows-tests/; done < build/windows-tests.txt
+          '
       - uses: actions/upload-artifact@v4
         with:
-          name: payload-${{ matrix.flavor }}
+          name: downloads-${{ matrix.flavor }}
           path: |
-            build/runtime/core.bin
-            build/runtime/patches.json
-            build/runtime/native-patches.json
-            build/runtime/introduction.txt
+            dist/*.zip
+            dist/*.zip.sha256
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: mods-${{ matrix.flavor }}
-          path: dist/isles-mod-*
+          name: windows-tests-${{ matrix.flavor }}
+          path: build/windows-tests/*.exe
           if-no-files-found: error
 
-  installer:
-    name: Installer / ${{ matrix.platform }} / ${{ matrix.flavor }}
-    needs: mod
+  native:
+    name: Test downloads / ${{ matrix.platform }} / ${{ matrix.flavor }}
+    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -107,43 +106,38 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: payload-${{ matrix.flavor }}
-          path: build/runtime
-      - uses: actions/download-artifact@v4
-        with:
-          name: mods-${{ matrix.flavor }}
+          name: downloads-${{ matrix.flavor }}
           path: dist
-      - name: Install the Linux GUI audio runtime
+      - name: Install the Linux audio runtime
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libasound2t64
-      - name: Build, test and check the native downloads
-        shell: bash
+        run: sudo apt-get install -y libasound2t64
+      - name: Verify archives, start both packaged binaries and check installer behavior
         env:
           PLATFORM: ${{ matrix.platform }}
           FLAVOR: ${{ matrix.flavor }}
           PYTHONUTF8: '1'
-        run: |
-          options=(--test --prebuilt-runtime)
-          gui=()
-          if [[ "$PLATFORM" == linux ]]; then
-            export ALSA_NO_PKG_CONFIG=1
-            gui+=(--gui)
-          fi
-          if [[ "$FLAVOR" == debug ]]; then options+=(--debug); fi
-          python tools/build_installer.py "$PLATFORM" "${options[@]}" "${gui[@]}"
-          python tools/test_downloads.py "$PLATFORM" "$FLAVOR" "${gui[@]}"
-      - uses: actions/upload-artifact@v4
+        shell: bash
+        run: python tools/test_downloads.py "$PLATFORM" "$FLAVOR" --gui
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'Windows'
         with:
-          name: installer-${{ matrix.platform }}-${{ matrix.flavor }}
-          path: dist/isles-installer-*
-          if-no-files-found: error
+          name: windows-tests-${{ matrix.flavor }}
+          path: build/windows-tests
+      - name: Run Windows unit and integration tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tests = @(Get-ChildItem build/windows-tests/*.exe)
+          if ($tests.Count -eq 0) { throw "Missing Windows test executables" }
+          foreach ($test in $tests) {
+            & $test.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   publish:
     name: Attach tested downloads
     if: github.event_name == 'release'
-    needs: [mod, installer]
+    needs: native
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -151,12 +145,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: mods-*
-          path: downloads
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: installer-*
+          pattern: downloads-*
           path: downloads
           merge-multiple: true
       - name: Verify all eight downloads and attach them

@@ -4,15 +4,9 @@ Run commands from the repository root. Runtime building needs no game copy or do
 
 ## Requirements
 
-For a native build on Bazzite, see the [Linux build instructions](../README.md#build-on-linux).
+Install Nix on x86_64 Linux or WSL2. From the checkout root, `./build.sh` builds both platforms and both flavors. To run individual commands on this page, enter the development shell with `nix --extra-experimental-features 'nix-command flakes' develop`. The flake supplies the pinned Rust targets, Python, GNU multilib compiler, binutils, ALSA and MinGW-w64. The Linux installer ZIP uses the standard x86_64 GNU/Linux ELF interpreter and system libraries. Its build uses a separate glibc 2.39 toolchain baseline for compatibility with Ubuntu 24.04.
 
-- Rust **1.99.0**, pinned in `rust-toolchain.toml`, with `i586-unknown-linux-gnu`. Install rustup, then run `rustup show` from this repository to install the pinned toolchain and target. The runtime has no third-party Rust dependencies.
-- Python 3.9 or newer, using the standard library.
-- GCC/cc with `-m32` support for the test fixtures, and GNU binutils (`as`, `ld`, `objcopy`, `objdump`, `nm`, `readelf`).
-- x86 Linux capable of executing 32-bit binaries. Host C tests also need the normal C development headers/libraries.
-- A supported user-owned game installation for installation and live testing; Linux/Proton is the tested platform.
-
-The standalone i386 tests are freestanding. A sandbox can still reject their system calls (SIGSYS). Run them in an environment allowing 32-bit execution; this is distinct from a failing assertion. The Windows installer job consumes these Linux-built mod files.
+The standalone i386 tests are freestanding. A sandbox can still reject their system calls (SIGSYS). Run them in an environment allowing 32-bit execution; this is distinct from a failing assertion. The same Linux build job compiles the Windows installers against those mod files.
 
 ## Build and automated checks
 
@@ -87,7 +81,7 @@ See [installer/README.md](../installer/README.md) for the Ply GUI and CLI. From 
 python3 tools/build_installer.py linux --gui --test
 ```
 
-This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. The public Windows download uses the CLI.
+This separate Cargo package uses the host Linux target, not the injected runtime's default i586 target. Its lockfile pins the dependencies. The executable embeds the mod-owned runtime, patch metadata, introduction and fonts. It never embeds a game executable or assembled native fallback. Players use the GUI without a compiler or Python. Status tests and the private Rust/Python installer verifier use disposable folders only. The public Windows download includes both the GUI and CLI.
 
 The native GUI links to the installed `libasound.so.2` for optional audio. The target-specific Cargo configuration supplies the library name to the pinned ALSA bindings, which ship their Rust declarations. The GUI starts muted and opens the device on unmute.
 
@@ -108,7 +102,7 @@ python3 tools/package_release.py --debug
 `tools/build_runtime.py --debug` builds without running tests. Both flavors
 use `build/runtime`, so build sequentially and package immediately. Debug ZIPs
 have a `-debug` suffix. Core header bytes 48–51 contain DBG1 for debug builds;
-production leaves them zero. Packaging rejects a flavor mismatch. Use `python3 tools/build_installer.py linux --gui --debug` for the native Linux debug installer. On Windows, use `py -3 tools/build_installer.py windows --debug` with the matching debug payload.
+production leaves them zero. Packaging rejects a flavor mismatch. Use `python3 tools/build_installer.py linux --gui --debug` for the native Linux debug installer. In the same shell, use `python3 tools/build_installer.py windows --gui --debug` with the matching debug payload.
 For production, rebuild/test/package without `--debug`; all debug travel code,
 destination names and the fifth page are compiled out. Installation metadata
 records `build_flavor`. Do not replace a module while the game is running.

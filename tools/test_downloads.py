@@ -70,7 +70,11 @@ def main():
         if core[48:52] != marker:
             raise ValueError("Packaged mod has the wrong flavor")
         native = temp / "native"
-        names = verify_archive(download("installer"), native)
+        installer_zip = download("installer")
+        names = verify_archive(installer_zip, native)
+        package_version = installer_zip.name.removeprefix("isles-installer-").removesuffix(
+            f"-{args.platform}-x86_64-{args.flavor}.zip"
+        )
         expected = {cli, "LICENSE", "README.md", "SHA256SUMS.txt", "THIRD_PARTY_NOTICES.txt"}
         if args.gui:
             expected.update([launcher, "ARTWORK.txt", "FONT-LICENSE.txt", "MUSIC.txt"])
@@ -81,8 +85,12 @@ def main():
                 raise ValueError(f"{name} embeds a different mod")
         # ZipFile.extractall does not restore executable permission on POSIX.
         binary = native / cli
-        binary.chmod(0o755)
-        subprocess.run([str(binary), "--version"], check=True)
+        for name in (cli, launcher) if args.gui else (cli,):
+            executable = native / name
+            executable.chmod(0o755)
+            version = subprocess.check_output([str(executable), "--version"], text=True, timeout=30).strip()
+            if version != f"{Path(name).stem} {package_version}":
+                raise ValueError(f"Unexpected version from {name}: {version!r}")
         game = temp / "Synthetic Game"
         game.mkdir()
         (game / "RPG_001.exe").write_bytes(b"fixture")

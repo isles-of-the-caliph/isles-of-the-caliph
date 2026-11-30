@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and package the native installer with its embedded mod."""
 import argparse
+import build_shell
 from pathlib import Path
 import subprocess
 import sys
@@ -17,14 +18,12 @@ def main():
     parser.add_argument("--prebuilt-runtime", action="store_true",
                         help="Embed an existing matching payload from build/runtime (default for Windows)")
     args = parser.parse_args()
-    if args.platform == "linux":
-        target = "x86_64-unknown-linux-gnu"
-    elif sys.platform == "win32":
-        target = "x86_64-pc-windows-msvc"
-    else:
-        target = "x86_64-pc-windows-gnu"
+    if args.test and args.platform == "windows":
+        parser.error("Run cross-compiled Windows tests on a native Windows runner (see CI).")
+    build_shell.enter()
+    target = "x86_64-unknown-linux-gnu" if args.platform == "linux" else "x86_64-pc-windows-gnu"
 
-    if args.platform == "linux" and sys.platform.startswith("linux") and not args.prebuilt_runtime:
+    if args.platform == "linux" and not args.prebuilt_runtime:
         runtime = [sys.executable, "tools/build_runtime.py"]
         if args.debug:
             runtime.append("--debug")

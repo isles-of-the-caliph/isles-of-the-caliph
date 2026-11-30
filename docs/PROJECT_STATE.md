@@ -1,5 +1,11 @@
 # Project state
 
+## Public build workflow
+
+The x86_64 Linux Nix shell compiles both platform downloads from the same payload for each flavor. Windows builds use MinGW-w64. CI tests the packaged executables on their destination OS before uploading release assets. Native Windows visual and gameplay validation is still pending.
+
+The migration was checked locally for workflow YAML, Bash and Python syntax, and source packaging from a clean copy. The source ZIP and checksum passed inspection. The first GitHub Actions run still needs to verify flake evaluation, both builds, i386 fixture execution and startup of the packaged binaries on each platform.
+
 ## 0.1.22-alpha — Linux build environment
 
 The native Linux installer helper builds a fresh matching mod by default. The combined build and the installer matrix reuse an explicitly supplied payload. The GUI links to the installed ALSA runtime using the bindings in the locked crate.

@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    files=[ROOT/'build.sh',ROOT/'.github/workflows/build.yml',ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
+    files=[ROOT/'build.sh',ROOT/'flake.nix',ROOT/'flake.lock',ROOT/'.github/workflows/build.yml',ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
     patterns={'src':('*.rs','*.S','*.ld'),'tests':('*.c','*.h'),
               'installer':('Cargo.toml','Cargo.lock','README.md'), 'installer/src':('*.rs',),
               'installer/examples':('windows_dpi_probe.rs',), 'installer/tests':('*.rs',), 'installer/licenses':('MPL-2.0.txt','dasp_sample-MIT.txt'), 'installer/assets':('GameArial-Regular.ttf','FONT-LICENSE.txt','ember-caravan.png','ARTWORK.txt','ember-tide.ogg','MUSIC.txt'),

@@ -111,6 +111,10 @@ fn work(action: Action, path: Option<PathBuf>, tx: Sender<Reply>) {
     });
 }
 fn window_conf() -> macroquad::conf::Conf {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
+        println!("isles-launcher {}", env!("CARGO_PKG_VERSION"));
+        std::process::exit(0);
+    }
     macroquad::conf::Conf {
         miniquad_conf: miniquad::conf::Conf {
             window_title: "Isles of the Caliph".into(),

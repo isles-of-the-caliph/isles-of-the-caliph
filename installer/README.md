@@ -1,6 +1,6 @@
 # Isles of the Caliph — native installer
 
-## Linux GUI
+## Graphical launcher
 
 The native **Ply** interface has the **Ember Caravan** theme: burgundy and copper controls, sandstone lettering, a generated pixel-art island fortress at sunset, and carved geometric borders. An optional original chiptune, **Ember Tide**, is embedded. **Mute** starts checked on every launch; uncheck it to play continuously, and check it to pause. Run `isles-launcher` from the Linux installer ZIP. Python, Rust and separate runtime files are not needed to use it.
 
@@ -10,16 +10,16 @@ The native **Ply** interface has the **Ember Caravan** theme: burgundy and coppe
 - Status checks for outside changes automatically every eight seconds; there is no Refresh button. Patch controls are disabled while the selected game is running, files are unrecognized, a dialog is open, or another operation is in progress.
 - The only keyboard shortcut is **Q** to quit. Controls otherwise use the mouse. The compact window is 640 × 288. The retained mod version label sits beneath CALIPH. Both title lines are static and centered. Drag the title, status or background to move the window on Linux. Buttons (including disabled ones), Mute and the game-directory box are excluded. Routine verification prose is hidden; progress, missing-file details and errors temporarily expand the window when needed.
 
-The Linux GUI links to the system ALSA runtime for playback. It starts muted and opens the audio device when you unmute. The [Linux build guide](../README.md#build-on-linux) covers native builds on Bazzite.
+The Linux GUI links to the system ALSA runtime for playback. It starts muted and opens the audio device when you unmute. The [build guide](../README.md#build-all-downloads) covers Linux and Windows builds.
 
-Build, test and package the native GUI and CLI together, then launch the GUI from the checkout root.
+Build, test and package the native GUI and CLI together, then launch the GUI from the checkout root inside `nix develop`.
 
 ```sh
 python3 tools/build_installer.py linux --gui --test
 ./installer/target/x86_64-unknown-linux-gnu/release/isles-launcher
 ```
 
-The GUI uses [Ply 1.1.1](https://plyx.iz.rs/) and its native OpenGL backend, with native Wayland preferred and X11/XWayland fallback. Folder selection uses the desktop portal, with Zenity fallback. A Linux desktop with OpenGL support and a file-picker portal or Zenity is required. The game’s regular Arial-compatible font (the SIL OFL version supplied by Proton), the Ember Caravan background, music and the runtime are embedded; the package includes font and dependency notices. `--game /path/to/folder` selects a directory explicitly. Windows GUI validation is paused; the current GUI target is Linux.
+The GUI uses [Ply 1.1.1](https://plyx.iz.rs/) and its native OpenGL backend, with native Wayland preferred and X11/XWayland fallback. Folder selection uses the desktop portal, with Zenity fallback. A Linux desktop with OpenGL support and a file-picker portal or Zenity is required. The game’s regular Arial-compatible font (the SIL OFL version supplied by Proton), the Ember Caravan background, music and the runtime are embedded; the package includes font and dependency notices. `--game /path/to/folder` selects a directory explicitly. Windows downloads include the native launcher. Interactive Windows desktop validation is still pending.
 
 Verification commands:
 
@@ -61,54 +61,8 @@ The English introduction preserves UTF-16 byte order, entry order and existing l
 
 ## Build from source
 
-This is a separate Cargo package because the injected runtime is a freestanding i586 library and the installer is a normal host application. Always pass the installer target explicitly: the repository's default target is for the runtime.
+Run `./build.sh` from the checkout root on x86_64 Linux or WSL2 to build both platforms and flavors. The [separate installer commands](../README.md#build-the-installers-separately) run in the same Nix shell. The Windows target is `x86_64-pc-windows-gnu`. Each installer ZIP carries both executables, its embedded mod and the applicable notices.
 
-First build the mod-owned payload on the supported Linux build environment, from the repository root:
+The public tests run with synthetic fixtures. The [private installer verifier](../docs/BUILD.md#private-installer-verification) uses your verified original executable in disposable directories.
 
-```sh
-python3 tools/build_runtime.py
-```
-
-Then build the Linux x86-64 installer:
-
-```sh
-cargo build --manifest-path installer/Cargo.toml --target x86_64-unknown-linux-gnu --release --locked
-```
-
-Output: `installer/target/x86_64-unknown-linux-gnu/release/isles-installer`.
-
-On Windows, install Rust 1.99.0 and the Visual Studio C++ build tools. Supply the same mod-owned payload files generated above at `build/runtime/{core.bin,patches.json,native-patches.json,introduction.txt}` in the checkout, then run:
-
-```powershell
-cargo build --manifest-path installer/Cargo.toml --target x86_64-pc-windows-msvc --release --locked
-```
-
-Output: `installer/target/x86_64-pc-windows-msvc/release/isles-installer.exe`. Windows does not need a game copy to compile the installer. The runtime payload build itself still uses the existing Linux/binutils workflow.
-
-Cross-compiling on Linux is also supported with the Rust `x86_64-pc-windows-gnu` target and MinGW-w64 tools on PATH (including `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-dlltool`):
-
-```sh
-rustup target add x86_64-pc-windows-gnu
-cargo build --manifest-path installer/Cargo.toml --target x86_64-pc-windows-gnu --release --locked
-```
-
-Rebuild the installer after any runtime or introduction changes; it embeds the files at compile time. Cargo tracks those inputs. No original game executable, extracted native routine, assembled `isles.bin`, player data or optional artwork is embedded.
-
-## Verification and packaging
-
-From the repository root:
-
-```sh
-cargo test --manifest-path installer/Cargo.toml --target x86_64-unknown-linux-gnu --locked
-cargo clippy --manifest-path installer/Cargo.toml --target x86_64-unknown-linux-gnu --all-targets -- -D warnings
-cargo clippy --manifest-path installer/Cargo.toml --target x86_64-pc-windows-gnu --all-targets -- -D warnings
-python3 tools/verify_rust_install.py installer/target/x86_64-unknown-linux-gnu/release/isles-installer /private/path/to/vanilla/RPG_001.exe
-python3 tools/package_installer.py linux
-python3 tools/package_installer.py windows
-```
-
-On Windows, use the MSVC target for tests/Clippy and pass the Windows executable to `verify_rust_install.py`. The verifier uses only temporary folders, and checks byte parity against the Python implementation, install/reinstall/check/restore, cross-installer compatibility, rejection of unknown/corrupt files, Unicode paths, introduction repair and unchanged save/profile markers. A verified owner-supplied vanilla executable is required and is never included in archives. Unit tests need no game files and exercise decoding, UTF-16 text and rollback failures.
-
-`package_installer.py` creates standalone per-platform ZIPs and checksums under `dist/`, including dependency license notices. The Linux CLI-only and combined installer packages use the same filename. Run `python3 tools/build_installer.py linux --gui` last when preparing the public Linux bundle so the ZIP includes both executables. It requires the dependency sources downloaded by Cargo. Use `--target x86_64-pc-windows-msvc --binary PATH` for a separately built MSVC executable. The repository’s `tools/build_installer.py` selects the native target and packages the matching flavor. The source archive includes this crate, both lockfiles and the Linux build helpers. Packaging does not publish anything.
-
-The window has a fixed layout and follows desktop DPI scaling. It may briefly grow taller to show a message, but cannot be resized by dragging its edges. It adjusts while open when desktop scaling changes. Wayland follows the monitors occupied by the window; X11 follows the desktop-wide Xft.dpi setting (X11 does not expose the same per-window monitor scale). Windows handles per-monitor DPI-change notifications, but Windows GUI runtime testing remains paused.
+The window has a fixed layout and follows desktop DPI scaling. It may briefly grow taller to show a message, but cannot be resized by dragging its edges. It adjusts while open when desktop scaling changes. Wayland follows the monitors occupied by the window; X11 follows the desktop-wide Xft.dpi setting (X11 does not expose the same per-window monitor scale). Windows handles per-monitor DPI-change notifications, but interactive Windows DPI testing remains pending.
