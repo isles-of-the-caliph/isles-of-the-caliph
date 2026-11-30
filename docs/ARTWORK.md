@@ -1,7 +1,5 @@
-# Optional menu artwork
+# Mod Settings background
 
-The mod works without bundled menu artwork, reusing the player's native dialogue/selection textures. A file named isles-menu.png beside RPG_001.exe overrides the panel at 552 x 220 logical size; regular text is dark on the local cream-colored design.
+The installer uses `assets/isles-menu.png` for the F6 panel. The project author supplied this 1988 × 791 floral design, adapted from a stock-image reference, for inclusion in the installer. The MIT license covers the original code. The artwork is separate.
 
-The development machine has a 1988 x 791 floral override derived from a user-supplied stock-image reference. It is not covered by the mod's MIT code license and is intentionally absent from this repository, source archives and runtime archives. Its development copies remain in the original game installation. Historical artwork prompts there describe earlier 640 x 360 versions and are not the final layout specification.
-
-Before distributing a custom background, obtain suitable rights or create a separately licensed replacement, document its provenance/license, and explicitly update package/installer behavior. Do not assume a generated edit of a reference image is cleared for redistribution.
+Both native installers and the Python installer place the PNG beside `RPG_001.exe` when the file is absent. They preserve an existing override. Restore removes a bundled image only while its recorded checksum still matches. The game scales the image to 552 × 220 logical pixels and uses its native dialogue texture if the PNG is absent.

@@ -1,6 +1,6 @@
 # Isles of the Caliph
 
-An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.22-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
+An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.23-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
 
 ## Features and changes
 
@@ -88,10 +88,10 @@ python3 tools/verify_rust_install.py \
   /path/to/vanilla/RPG_001.exe
 ```
 
-Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.22` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
+Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.23` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
 
 ## Credits and license
 
 **manghi** helped develop the idea, initiated the project and produced the mod. ChatGPT wrote the code under manghi’s direction.
 
-The [MIT license](LICENSE) covers the project's original code. The original game belongs to its rights holders and each player supplies their own copy. The launcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) explain the separate local menu override.
+The [MIT license](LICENSE) covers the project's original code. The original game belongs to its rights holders and each player supplies their own copy. The launcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) describe the in-game menu background.

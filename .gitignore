@@ -14,7 +14,6 @@ __pycache__/
 
 # Local game/artwork/test overrides are never source inputs.
 /isles-menu.png
-/assets/isles-menu.png
 *.core
 /core
 

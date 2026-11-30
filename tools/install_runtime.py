@@ -80,12 +80,19 @@ def manage(action, root):
             print('Supported game/control mod. Isles runtime is not installed.')
         return
     require_closed(root)
+    menu_path = root/'isles-menu.png'
+    if menu_path.is_symlink():
+        raise ValueError('Refusing symlink: isles-menu.png')
+    menu = menu_path.read_bytes() if menu_path.exists() else None
+    owns_menu = (state and state['executable_sha256'] == current_hash and menu is not None
+                 and state.get('menu_sha256') == install.digest(menu))
     if action == 'restore':
         if module.exists() and (not state or install.digest(module.read_bytes()) != state['module_sha256']):
             raise ValueError('Unrecognized isles.bin; refusing to remove it.')
         original = original_for(root, current)
         flora_changes, _ = flora_assets.prepare(root, state.get('flora_sha256', {}) if state and current_hash != install.ORIGINAL_SHA256 else {}, restore=True)
         restore_changes=flora_changes+[('RPG_001.exe',current,original)]
+        if owns_menu: restore_changes.append(('isles-menu.png',menu,None))
         if module.exists(): restore_changes.append(('isles.bin',module.read_bytes(),None))
         if state and state.get('help_sha256') and help_file.exists() and help_backup.exists():
             if install.digest(help_file.read_bytes()) == state['help_sha256']:
@@ -126,10 +133,21 @@ def manage(action, root):
             install.write_atomic(help_backup, previous_help)
     previous_module = module.read_bytes() if module.exists() else None
     previous_state = state_path.read_bytes() if state_path.exists() else None
-    metadata = json.dumps(dict(version='0.1.22-alpha', build_flavor='debug' if module_data[48:52]==b'DBG1' else 'production', executable_sha256=install.digest(exe_data),
-                               module_sha256=install.digest(module_data),
-                               help_sha256=install.digest(updated_help) if updated_help else None, flora_sha256=flora_hashes), indent=2).encode()+b'\n'
+    metadata = dict(
+        version='0.1.23-alpha',
+        build_flavor='debug' if module_data[48:52] == b'DBG1' else 'production',
+        executable_sha256=install.digest(exe_data),
+        module_sha256=install.digest(module_data),
+        help_sha256=install.digest(updated_help) if updated_help else None,
+        flora_sha256=flora_hashes,
+    )
     changes=flora_changes+[('isles.bin',previous_module,module_data),('RPG_001.exe',current,exe_data)]
+    if menu is None or owns_menu:
+        artwork = (ROOT/'assets/isles-menu.png').read_bytes()
+        metadata['menu_sha256'] = install.digest(artwork)
+        if menu != artwork:
+            changes.append(('isles-menu.png',menu,artwork))
+    metadata = json.dumps(metadata, indent=2).encode()+b'\n'
     if updated_help is not None: changes.append(('strings/English/Strings_Menu.txt',previous_help,updated_help))
     changes.append((BACKUP+'/installed.json',previous_state,metadata))
     require_closed(root)

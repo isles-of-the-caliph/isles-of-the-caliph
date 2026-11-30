@@ -18,6 +18,6 @@ Most engine numeric values use 22.10 fixed point. Audio option gains use floats.
 
 The distributable core contains mod code only. The assembled `isles.bin` contains locally extracted native fallback code and is not a distribution artifact. Loader and core size bounds are enforced during build. The loader preserves prior controls if the module is unavailable; audio/display extension features require the module.
 
-The UI reads existing game textures at runtime; an optional root `isles-menu.png` overrides the panel. Screenshots of the original development machine use that override and therefore differ from the default distributable appearance.
+The UI reads existing game textures at runtime; an optional root `isles-menu.png` overrides the panel. The installer supplies the default floral panel and preserves player overrides.
 
 The freestanding Rust crate uses shared `repr(C)` layouts in `src/types.rs`. It has no allocator, standard library, or third-party crate dependencies. The target is i586 Linux solely as an ELF/x87 code-generation target: no Linux calls enter the game runtime. Existing assembly preserves native registers/flags and dispatches into the Rust ABI. Python remains responsible for guarded installation and packaging. `tests/reference/` is frozen C behavior evidence, not a production build input. See [Rust port](RUST_PORT.md).

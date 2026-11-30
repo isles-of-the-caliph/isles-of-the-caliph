@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    files=[ROOT/'build.sh',ROOT/'flake.nix',ROOT/'flake.lock',ROOT/'.github/workflows/build.yml',ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
+    files=[ROOT/'build.sh',ROOT/'flake.nix',ROOT/'flake.lock',ROOT/'.github/workflows/build.yml',ROOT/'LICENSE',ROOT/'README.txt',ROOT/'.gitignore',ROOT/'assets/isles-menu.png',ROOT/'assets/introduction.txt',ROOT/'README.md',ROOT/'Cargo.toml',ROOT/'Cargo.lock',ROOT/'rust-toolchain.toml',ROOT/'.cargo/config.toml']
     patterns={'src':('*.rs','*.S','*.ld'),'tests':('*.c','*.h'),
               'installer':('Cargo.toml','Cargo.lock','README.md'), 'installer/src':('*.rs',),
               'installer/examples':('windows_dpi_probe.rs',), 'installer/tests':('*.rs',), 'installer/licenses':('MPL-2.0.txt','dasp_sample-MIT.txt','winapi-rs-MIT.txt'), 'installer/assets':('GameArial-Regular.ttf','FONT-LICENSE.txt','ember-caravan.png','ARTWORK.txt','ember-tide.ogg','MUSIC.txt'),
@@ -20,7 +20,7 @@ def main():
             raise ValueError(f'Unexpected vendor path: {entry}')
         files.append(ROOT/relative)
     dest=ROOT/'dist';dest.mkdir(exist_ok=True)
-    path=dest/'isles-of-the-caliph-0.1.22-alpha-source.zip'
+    path=dest/'isles-of-the-caliph-0.1.23-alpha-source.zip'
     with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(set(files)):
             if p.is_symlink() or not p.is_file():raise ValueError(f'Unexpected source entry: {p}')

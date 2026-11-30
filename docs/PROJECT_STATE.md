@@ -1,5 +1,11 @@
 # Project state
 
+## 0.1.23-alpha — F6 menu background
+
+Fresh installs and upgrades supply the floral F6 panel when the game folder has no override. The launcher, CLI and mod-only installer preserve existing images. Restore removes only a matching installer-owned copy.
+
+Local Linux release and debug builds passed the installer suites, disposable Rust/Python roundtrips, and packaged download checks. Both native executables contain the exact PNG. The platform-labelled mod archives matched within each flavor. Both Windows GNU configurations passed Cargo checks. Windows linking, execution and in-game display of this version await CI and playtesting.
+
 ## Public build workflow
 
 The x86_64 Linux Nix shell compiles both platform downloads from the same payload for each flavor. Windows builds use MinGW-w64. CI tests the packaged executables on their destination OS before uploading release assets. Native Windows visual and gameplay validation is still pending.

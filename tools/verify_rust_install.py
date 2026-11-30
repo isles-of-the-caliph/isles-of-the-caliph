@@ -54,6 +54,9 @@ def main():
         expected_exe = (oracle / 'RPG_001.exe').read_bytes()
         expected_module = (oracle / 'isles.bin').read_bytes()
         expected_help = (oracle / 'strings/English/Strings_Menu.txt').read_bytes()
+        menu = root / 'isles-menu.png'
+        bundled_menu = (install_runtime.ROOT / 'assets/isles-menu.png').read_bytes()
+        assert menu.read_bytes() == (oracle / menu.name).read_bytes() == bundled_menu
         def identical():
             for name in ['RPG_001.exe', 'isles.bin', 'strings/English/Strings_Menu.txt'] + list(json.loads((oracle / 'isles-original-backup/installed.json').read_bytes())['flora_sha256']):
                 assert (root / name).read_bytes() == (oracle / name).read_bytes(), name
@@ -66,6 +69,7 @@ def main():
         run('restore', root)
         assert (root / 'RPG_001.exe').read_bytes() == original
         assert not (root / 'isles.bin').exists()
+        assert not menu.exists()
         assert (root / 'strings/English/Strings_Menu.txt').read_bytes() == help_original
         run('restore', root)
         # Both implementations can upgrade and restore each other's metadata.
@@ -74,6 +78,26 @@ def main():
         identical()
         install_runtime.manage('check', root)
         install_runtime.manage('restore', root)
+        assert not menu.exists()
+        # An identical image supplied by the player still belongs to the player.
+        menu.write_bytes(bundled_menu)
+        run('install', root)
+        install_runtime.manage('restore', root)
+        assert menu.read_bytes() == bundled_menu
+        menu.unlink()
+        # Upgrade from metadata written before artwork was bundled.
+        run('install', root)
+        state_path = root / 'isles-original-backup/installed.json'
+        legacy = json.loads(state_path.read_bytes())
+        del legacy['menu_sha256']
+        state_path.write_text(json.dumps(legacy))
+        menu.unlink()
+        install_runtime.manage('install', root)
+        assert menu.read_bytes() == bundled_menu
+        menu.write_bytes(b'custom player artwork')
+        run('install', root)
+        run('restore', root)
+        assert menu.read_bytes() == b'custom player artwork'
         run('install', root)
         for name, replacement in [('isles.bin', b'changed module'), ('isles-original-backup/RPG_001.exe', b'corrupt backup'), ('RPG_001.exe', b'unknown game'), ('isles-original-backup/installed.json', b'{broken')]:
             path = root / name

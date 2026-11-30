@@ -1,4 +1,4 @@
-ISLES OF THE CALIPH — 0.1.22-alpha
+ISLES OF THE CALIPH — 0.1.23-alpha
 Unofficial quality-of-life mod for Islands of the Caliph.
 MIT license applies to this mod's code only. Supply your own game copy.
 Supports Steam build 20356265 / game 1.3.4. Developed and tested on Linux/Proton.
@@ -183,14 +183,10 @@ All four ending branches, every enemy subtype, scripted encounters, sailing,
 and all map transitions still need broader campaign testing. The native menu
 and new introduction are currently English. Retain backups when testing mods.
 
-LOCAL ARTWORK OVERRIDE
-An isles-menu.png beside RPG_001.exe replaces the Mod Settings background.
-It renders as a 552x220 panel at (44,44), aligned over the native Options panel.
-The local 1988x791 artwork is loaded at full resolution; image dimensions are
-queried automatically. The reference-derived floral frame remains outside this source repository;
-see docs/ARTWORK.md for provenance and distribution status. Copy it separately
-for local use; existing public archives and installer do not manage this optional
-artwork. Without it, the native dialogue texture remains the fallback.
+MOD SETTINGS BACKGROUND
+Patch Game installs isles-menu.png beside RPG_001.exe if the file is missing.
+You can supply your own PNG. The menu scales it to the 552x220 panel at (44,44).
+Removing the patch preserves a pre-existing or customized image.
 Mod text matches the native Options font: regular Arial, reference size 15.
 Movement uses two columns; page navigation and close actions share the bottom row. With the floral frame, text is dark on cream and
 the penalty timer moves inside the frame while the menu is open.

@@ -124,7 +124,7 @@ def main():
     dest = ROOT / 'dist'
     dest.mkdir(exist_ok=True)
     stem = 'isles-launcher' if args.gui else 'isles-installer'
-    archive = dest / f'{stem}-0.1.22-alpha-{args.platform}-x86_64-{profile}.zip'
+    archive = dest / f'{stem}-0.1.23-alpha-{args.platform}-x86_64-{profile}.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for entry, data in sorted(contents.items()):
             info = zipfile.ZipInfo(entry, (2026, 10, 14, 0, 0, 0))

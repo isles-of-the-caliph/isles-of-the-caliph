@@ -1,6 +1,6 @@
 [package]
 name = "isles-installer"
-version = "0.1.22-alpha"
+version = "0.1.23-alpha"
 edition = "2021"
 license = "MIT"
 publish = false

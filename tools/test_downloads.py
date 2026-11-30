@@ -80,8 +80,14 @@ def main():
             expected.update([launcher, "ARTWORK.txt", "FONT-LICENSE.txt", "MUSIC.txt"])
         if names != expected:
             raise ValueError(f"Unexpected installer entries: {names ^ expected}")
+        artwork = (ROOT / "assets/isles-menu.png").read_bytes()
+        if (mod / "assets/isles-menu.png").read_bytes() != artwork:
+            raise ValueError("Mod ZIP contains a different menu image")
         for name in (cli, launcher) if args.gui else (cli,):
-            if core not in (native / name).read_bytes():
+            executable_bytes = (native / name).read_bytes()
+            if artwork not in executable_bytes:
+                raise ValueError(f"{name} is missing the bundled menu image")
+            if core not in executable_bytes:
                 raise ValueError(f"{name} embeds a different mod")
         # ZipFile.extractall does not restore executable permission on POSIX.
         binary = native / cli

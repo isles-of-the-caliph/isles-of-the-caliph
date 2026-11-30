@@ -22,6 +22,8 @@ fn ensure(condition: bool, message: &str) -> Result<()> {
 fn digest(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
+const MENU_FILE: &str = "isles-menu.png";
+const MENU_ART: &[u8] = include_bytes!("../../assets/isles-menu.png");
 const BACKUP: &str = "isles-original-backup";
 const HELP: &str = "strings/English/Strings_Menu.txt";
 const HELP_BACKUP: &str = "isles-original-backup/Strings_Menu.txt";
@@ -33,6 +35,8 @@ const BACKUPS: &[&str] = &[
 #[derive(Deserialize, Serialize)]
 struct State {
     version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    menu_sha256: Option<String>,
     executable_sha256: String,
     module_sha256: String,
     #[serde(default)]
@@ -49,6 +53,7 @@ impl State {
         for hash in [&self.executable_sha256, &self.module_sha256]
             .into_iter()
             .chain(self.help_sha256.iter())
+            .chain(self.menu_sha256.iter())
         {
             ensure(
                 hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()),
@@ -84,6 +89,7 @@ pub fn manage(action: &str, root: &Path) -> Result<()> {
         "isles.bin",
         HELP,
         HELP_BACKUP,
+        MENU_FILE,
         "isles-original-backup/installed.json",
         "isles-original-backup/installer.lock",
     ] {
@@ -151,6 +157,33 @@ pub fn manage(action: &str, root: &Path) -> Result<()> {
     let (flora_changes, flora_hashes) = flora::prepare(root, hashes, action == "restore")?;
     changes.extend(flora_changes);
 
+    let menu_path = root.join(MENU_FILE);
+    let menu = optional(&menu_path)?;
+    // Restore keeps installed.json. Only an active install can own the image.
+    let owned = state.as_ref().is_some_and(|s| {
+        s.executable_sha256 == current_hash
+            && s.menu_sha256
+                .as_ref()
+                .is_some_and(|hash| menu.as_deref().is_some_and(|bytes| digest(bytes) == *hash))
+    });
+    let mut menu_sha256 = None;
+    if action == "restore" && owned {
+        changes.push(Change {
+            path: menu_path,
+            before: menu,
+            after: None,
+        });
+    } else if action == "install" && (menu.is_none() || owned) {
+        menu_sha256 = Some(digest(MENU_ART));
+        if menu.as_deref() != Some(MENU_ART) {
+            changes.push(Change {
+                path: menu_path,
+                before: menu,
+                after: Some(MENU_ART.to_vec()),
+            });
+        }
+    }
+
     if action == "restore" {
         changes.push(Change {
             path: game,
@@ -190,6 +223,7 @@ pub fn manage(action: &str, root: &Path) -> Result<()> {
         }
         let metadata = State {
             version: env!("CARGO_PKG_VERSION").into(),
+            menu_sha256,
             flora_sha256: flora_hashes,
             build_flavor: payload::FLAVOR.into(),
             experiment: None,
