@@ -39,6 +39,10 @@ def notices(target, gui=False):
         if not licenses and package['name'] == 'dasp_sample' and package['version'] == '0.11.0':
             assert package['license'] == 'MIT OR Apache-2.0'
             licenses = [ROOT / 'installer/licenses/dasp_sample-MIT.txt']
+        # The published import-library crate omits the winapi-rs license files.
+        if (not licenses and package['name'] == 'winapi-x86_64-pc-windows-gnu'
+                and package['version'] == '0.4.0' and package['license'] == 'MIT/Apache-2.0'):
+            licenses = [ROOT / 'installer/licenses/winapi-rs-MIT.txt']
         if not licenses and package['name'].startswith('symphonia') and package['version'] == '0.5.5':
             assert package['license'] == 'MPL-2.0'
             licenses = [ROOT / 'installer/licenses/MPL-2.0.txt']
