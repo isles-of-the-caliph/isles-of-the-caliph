@@ -6,6 +6,8 @@ The x86_64 Linux Nix shell compiles both platform downloads from the same payloa
 
 The migration was checked locally for workflow YAML, Bash and Python syntax, and source packaging from a clean copy. The source ZIP and checksum passed inspection. The first GitHub Actions run reached Windows installer packaging for both flavors and stopped while collecting notices for `winapi-x86_64-pc-windows-gnu` 0.4.0. The packager now uses the upstream MIT text from the locked `winapi` 0.3.9 crate for that dependency. Local release and debug packaging checks used fixture binaries and real Cargo metadata, and verified the notice and ZIP checksums. The source archive includes the notice. The private Linux installer roundtrip passed. End-to-end CI and native Windows execution remain pending.
 
+A subsequent CI run reached the Linux launcher tests and stopped at startup because the dynamic loader could not locate `libasound.so.2`. The development shell now adds the pinned ALSA library directory to `LD_LIBRARY_PATH`. On Bazzite, the release launcher test binary resolved ALSA from an explicit search directory and passed both audio tests. Verification inside Nix remains pending in CI.
+
 ## 0.1.22-alpha — Linux build environment
 
 The native Linux installer helper builds a fresh matching mod by default. The combined build and the installer matrix reuse an explicitly supplied payload. The GUI links to the installed ALSA runtime using the bindings in the locked crate.

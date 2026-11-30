@@ -38,6 +38,8 @@
         CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-C dlltool=${cc.bintools}/bin/${prefix}dlltool";
         shellHook = ''
           export PATH="${linux.binutils-unwrapped}/bin:$PATH:${cc}/bin:${cc.bintools}/bin"
+          # Cargo executes Linux GUI tests inside this shell.
+          export LD_LIBRARY_PATH="${linux.lib.makeLibraryPath [ linux.alsa-lib ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           unset CARGO_TARGET_DIR
         '';
       };
