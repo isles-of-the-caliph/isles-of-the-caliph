@@ -8,7 +8,9 @@ Local Linux release and debug builds passed the installer suites, disposable Rus
 
 ## Public build workflow
 
-The x86_64 Linux Nix shell compiles both platform downloads from the same payload for each flavor. Windows builds use MinGW-w64. CI tests the packaged executables on their destination OS before uploading release assets. Native Windows visual and gameplay validation is still pending.
+CI builds four release ZIPs for x86_64 Linux and Windows. Each mod ZIP contains the shared runtime payload, menu image and license. Each installer ZIP contains the native GUI, CLI and notices. CI omits archive checksum manifests and sidecars. Local builds still support both flavors and full Python mod packages. Windows builds use MinGW-w64. CI tests the packaged executables on their destination OS before uploading release assets.
+
+Local verification used existing release binaries and payloads. The two CI mod ZIPs matched byte for byte, the Linux download checks and disposable installer roundtrip passed, and a dry run selected four ZIPs for upload. Hosted CI and native Windows execution of the revised workflow are pending. Native Windows visual and gameplay validation is still pending.
 
 The migration was checked locally for workflow YAML, Bash and Python syntax, and source packaging from a clean copy. The source ZIP and checksum passed inspection. The first GitHub Actions run reached Windows installer packaging for both flavors and stopped while collecting notices for `winapi-x86_64-pc-windows-gnu` 0.4.0. The packager now uses the upstream MIT text from the locked `winapi` 0.3.9 crate for that dependency. Local release and debug packaging checks used fixture binaries and real Cargo metadata, and verified the notice and ZIP checksums. The source archive includes the notice. The private Linux installer roundtrip passed. End-to-end CI and native Windows execution remain pending.
 

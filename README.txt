@@ -11,7 +11,9 @@ No Python required. Mute starts checked; uncheck it to play the optional looping
 Ember Tide chiptune. Saves and profiles are kept. See installer/README.md in source.
 
 INSTALL A PYTHON RELEASE
-Close the game. Extract the mod archive anywhere, then run:
+Close the game. For a GitHub download, extract the mod ZIP and copy its contents
+into the matching source checkout. From that checkout, or from an extracted
+locally built mod archive, run:
   python3 tools/install_runtime.py install "/path/to/Islands of the Caliph"
 Windows users can use "py -3" instead of "python3" and a Windows game path.
 Python 3.9+ is required. No compiler, launch option, injector or resident process
@@ -165,7 +167,8 @@ DISTRIBUTION / GITHUB
 Publish this project directory only, never the parent game installation.
 The standalone code repository is the source of truth. See README.md for builds,
 automated checks and release downloads.
-The release ZIP contains mod code, offset/hash metadata, installer and license.
+The mod ZIP contains the runtime payload, patch metadata, menu image and license.
+The native installer is a separate download.
 It does NOT contain the game executable, assets, decoded script, player saves,
 or the locally assembled isles.bin. Installation extracts the native movement
 fallback from each user's verified original game, so it is never redistributed.

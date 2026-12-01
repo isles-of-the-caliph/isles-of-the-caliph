@@ -2,6 +2,7 @@
 """Check the two public ZIPs on their target OS without using game files."""
 import argparse
 import hashlib
+import os
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -9,29 +10,36 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+CI_DOWNLOADS = os.environ.get("ISLES_CI_DOWNLOADS") == "1"
 
 
-def verify_archive(path, destination, prefix=""):
+def verify_checksums(path, archive, prefix):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     expected = f"{digest}  {path.name}"
     if path.with_suffix(".zip.sha256").read_text().strip() != expected:
         raise ValueError(f"Archive checksum mismatch for {path.name}")
+    verified = []
+    for name in sorted(archive.namelist()):
+        relative = name[len(prefix):]
+        if relative != "SHA256SUMS.txt":
+            checksum = hashlib.sha256(archive.read(name)).hexdigest()
+            verified.append(f"{checksum}  {relative}")
+    if archive.read(prefix + "SHA256SUMS.txt").decode().splitlines() != verified:
+        raise ValueError(f"Internal checksum manifest mismatch for {path.name}")
+
+
+def verify_archive(path, destination, prefix=""):
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         if len(names) != len(set(names)):
             raise ValueError(f"Duplicate entries in {path.name}")
-        verified = []
-        for name in sorted(names):
+        for name in names:
             member = PurePosixPath(name)
             if (member.is_absolute() or ".." in member.parts or "\\" in name
                     or ":" in name or not name.startswith(prefix)):
                 raise ValueError(f"Unexpected archive path {name}")
-            relative = name[len(prefix):]
-            if relative != "SHA256SUMS.txt":
-                checksum = hashlib.sha256(archive.read(name)).hexdigest()
-                verified.append(f"{checksum}  {relative}")
-        if archive.read(prefix + "SHA256SUMS.txt").decode().splitlines() != verified:
-            raise ValueError(f"Internal checksum manifest mismatch for {path.name}")
+        if not CI_DOWNLOADS:
+            verify_checksums(path, archive, prefix)
         archive.extractall(destination)
     return {name[len(prefix):] for name in names}
 
@@ -62,7 +70,13 @@ def main():
         temp = Path(td)
         mod = temp / "isles-of-the-caliph"
         mod_names = verify_archive(download("mod"), temp, "isles-of-the-caliph/")
-        if any(Path(n).suffix.lower() in {".exe", ".dll", ".mdl", ".wmb", ".sav"} or
+        if CI_DOWNLOADS:
+            expected_mod = {"LICENSE", "assets/isles-menu.png", "build/runtime/core.bin",
+                            "build/runtime/patches.json", "build/runtime/native-patches.json",
+                            "build/runtime/introduction.txt"}
+            if mod_names != expected_mod:
+                raise ValueError(f"Unexpected mod entries: {mod_names ^ expected_mod}")
+        elif any(Path(n).suffix.lower() in {".exe", ".dll", ".mdl", ".wmb", ".sav"} or
                (n.endswith(".bin") and n != "build/runtime/core.bin") for n in mod_names):
             raise ValueError("Unexpected game or runtime binary in the mod ZIP")
         core = (mod / "build/runtime/core.bin").read_bytes()
@@ -75,7 +89,9 @@ def main():
         package_version = installer_zip.name.removeprefix("isles-installer-").removesuffix(
             f"-{args.platform}-x86_64-{args.flavor}.zip"
         )
-        expected = {cli, "LICENSE", "README.md", "SHA256SUMS.txt", "THIRD_PARTY_NOTICES.txt"}
+        expected = {cli, "LICENSE", "README.md", "THIRD_PARTY_NOTICES.txt"}
+        if not CI_DOWNLOADS:
+            expected.add("SHA256SUMS.txt")
         if args.gui:
             expected.update([launcher, "ARTWORK.txt", "FONT-LICENSE.txt", "MUSIC.txt"])
         if names != expected:
@@ -100,7 +116,8 @@ def main():
         game = temp / "Synthetic Game"
         game.mkdir()
         (game / "RPG_001.exe").write_bytes(b"fixture")
-        rejects_unknown([sys.executable, str(mod / "tools/install_runtime.py")], game)
+        python_installer = (ROOT if CI_DOWNLOADS else mod) / "tools/install_runtime.py"
+        rejects_unknown([sys.executable, str(python_installer)], game)
         rejects_unknown([str(binary)], game)
         print(f"Verified {args.platform} {args.flavor} downloads")
 

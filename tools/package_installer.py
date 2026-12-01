@@ -119,8 +119,10 @@ def main():
         contents['FONT-LICENSE.txt'] = (ROOT / 'installer/assets/FONT-LICENSE.txt').read_bytes()
         contents['ARTWORK.txt'] = (ROOT / 'installer/assets/ARTWORK.txt').read_bytes()
         contents['MUSIC.txt'] = (ROOT / 'installer/assets/MUSIC.txt').read_bytes()
-    contents['SHA256SUMS.txt'] = ''.join(hashlib.sha256(data).hexdigest() + '  ' + name + '\n'
-                                        for name, data in sorted(contents.items())).encode()
+    ci_download = os.environ.get('ISLES_CI_DOWNLOADS') == '1'
+    if not ci_download:
+        contents['SHA256SUMS.txt'] = ''.join(hashlib.sha256(data).hexdigest() + '  ' + name + '\n'
+                                            for name, data in sorted(contents.items())).encode()
     dest = ROOT / 'dist'
     dest.mkdir(exist_ok=True)
     stem = 'isles-launcher' if args.gui else 'isles-installer'
@@ -131,7 +133,8 @@ def main():
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if entry in names else 0o100644) << 16
             z.writestr(info, data)
-    archive.with_suffix('.zip.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + archive.name + '\n')
+    if not ci_download:
+        archive.with_suffix('.zip.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + '  ' + archive.name + '\n')
     print(archive)
 
 

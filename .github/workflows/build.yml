@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  ISLES_CI_DOWNLOADS: '1'
+
 jobs:
   select:
     name: Select builds
@@ -33,36 +36,23 @@ jobs:
   build:
     needs: select
     if: needs.select.outputs.build == 'true'
-    name: Build both platforms / ${{ matrix.flavor }}
+    name: Build both platforms / release
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        flavor: [release, debug]
-    env:
-      FLAVOR: ${{ matrix.flavor }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
-      - name: Build the four downloads for this flavor
-        run: ./build.sh "$FLAVOR"
+      - name: Build the four release downloads
+        run: ./build.sh release
       - name: Test the mod and installer and compile Windows test executables
         run: |
           nix develop --no-update-lock-file --command bash -euo pipefail -c '
-            flags=()
             options=(--features gui --release)
-            if [[ "$FLAVOR" == debug ]]; then
-              flags+=(--debug)
-              options=(--features gui,debug-tools)
-              python3 tools/test_rust.py --debug
-            else
-              python3 tools/build.py test
-            fi
-            python3 tools/test_runtime.py "${flags[@]}"
+            python3 tools/build.py test
+            python3 tools/test_runtime.py
             python3 tools/test_flora.py
-            cmp dist/isles-mod-*-linux-x86_64-"$FLAVOR".zip dist/isles-mod-*-windows-x86_64-"$FLAVOR".zip
+            cmp dist/isles-mod-*-linux-x86_64-release.zip dist/isles-mod-*-windows-x86_64-release.zip
             cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-unknown-linux-gnu "${options[@]}"
             cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-pc-windows-gnu "${options[@]}" --tests --no-run --message-format=json > build/windows-tests.jsonl
             mkdir -p build/windows-tests
@@ -72,25 +62,22 @@ jobs:
           '
       - uses: actions/upload-artifact@v4
         with:
-          name: downloads-${{ matrix.flavor }}
-          path: |
-            dist/*.zip
-            dist/*.zip.sha256
+          name: downloads-release
+          path: dist/isles-*-x86_64-release.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-tests-${{ matrix.flavor }}
+          name: windows-tests-release
           path: build/windows-tests/*.exe
           if-no-files-found: error
 
   native:
-    name: Test downloads / ${{ matrix.platform }} / ${{ matrix.flavor }}
+    name: Test downloads / ${{ matrix.platform }} / release
     needs: build
     strategy:
       fail-fast: false
       matrix:
         platform: [linux, windows]
-        flavor: [release, debug]
         include:
           - platform: linux
             runner: ubuntu-24.04
@@ -106,7 +93,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: downloads-${{ matrix.flavor }}
+          name: downloads-release
           path: dist
       - name: Install the Linux audio runtime
         if: runner.os == 'Linux'
@@ -114,14 +101,13 @@ jobs:
       - name: Verify archives, start both packaged binaries and check installer behavior
         env:
           PLATFORM: ${{ matrix.platform }}
-          FLAVOR: ${{ matrix.flavor }}
           PYTHONUTF8: '1'
         shell: bash
-        run: python tools/test_downloads.py "$PLATFORM" "$FLAVOR" --gui
+        run: python tools/test_downloads.py "$PLATFORM" release --gui
       - uses: actions/download-artifact@v4
         if: runner.os == 'Windows'
         with:
-          name: windows-tests-${{ matrix.flavor }}
+          name: windows-tests-release
           path: build/windows-tests
       - name: Run Windows unit and integration tests
         if: runner.os == 'Windows'
@@ -145,10 +131,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: downloads-*
+          name: downloads-release
           path: downloads
-          merge-multiple: true
-      - name: Verify all eight downloads and attach them
+      - name: Verify all four release downloads and attach them
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,16 +144,9 @@ jobs:
           shopt -s nullglob
           for component in mod installer; do
             for platform in linux windows; do
-              for flavor in release debug; do
-                archives=(isles-"$component"-*-"$platform"-x86_64-"$flavor".zip)
-                [[ ${#archives[@]} == 1 ]]
-                zip=${archives[0]}
-                sha256sum --check "$zip.sha256"
-                asset="isles-$component-$RELEASE_TAG-$platform-x86_64-$flavor.zip"
-                cp -- "$zip" "../release-assets/$asset"
-              done
+              archives=(isles-"$component"-*-"$platform"-x86_64-release.zip)
+              [[ ${#archives[@]} == 1 ]]
+              cp -- "${archives[0]}" "../release-assets/isles-$component-$RELEASE_TAG-$platform-x86_64-release.zip"
             done
           done
-          cd ../release-assets
-          for asset in *.zip; do sha256sum "$asset" > "$asset.sha256"; done
-          gh release upload "$RELEASE_TAG" *.zip *.zip.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$RELEASE_TAG" ../release-assets/*.zip --repo "$GITHUB_REPOSITORY" --clobber

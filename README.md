@@ -22,12 +22,12 @@ An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1
 
 ## Downloads
 
-Choose your operating system and **release** for normal play. **Debug** adds the F6 Debug Trips page for travel testing. Both operating systems use the same 32-bit Windows game mod. On Linux, Steam runs the game under Proton and the installer runs natively.
+GitHub provides release builds for both operating systems. For the F6 Debug Trips page, build the debug flavor locally. Both operating systems use the same 32-bit Windows game mod. On Linux, Steam runs the game under Proton and the installer runs natively.
 
 | Download | Linux x86_64 | Windows x86_64 |
 | --- | --- | --- |
 | `isles-installer` | Native graphical launcher and command-line installer, both with the mod embedded | Native graphical launcher and command-line installer, both with the mod embedded |
-| `isles-mod` | Shared mod payload and Python installer for the Proton game directory | Same payload and Python installer for the Windows game directory |
+| `isles-mod` | Shared Windows game mod payload | Same game mod payload |
 
 **Install one download.** Close the game and extract the installer ZIP. Run `./isles-launcher` on Linux or `isles-launcher.exe` on Windows, select the game directory and choose **Patch Game**. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
 
@@ -35,11 +35,11 @@ Choose your operating system and **release** for normal play. **Debug** adds the
 .\isles-installer.exe install "C:\Program Files (x86)\Steam\steamapps\common\Islands of the Caliph"
 ```
 
-Launch the game through Steam. Use `check` to verify or `restore` to remove the mod. Keep the installer's original-file backup. The mod-only ZIP includes `tools/install_runtime.py` for players who prefer Python. The [installer guide](installer/README.md) gives usage and recovery details. Linux/Proton is the gameplay-tested platform. Native Windows gameplay still needs hands-on validation.
+Launch the game through Steam. Use `check` to verify or `restore` to remove the mod. Keep the installer's original-file backup. For a Python installation, copy the contents of the extracted `isles-of-the-caliph/` folder into the matching source checkout and run `python3 tools/install_runtime.py install "/path/to/game"` from that checkout. The [installer guide](installer/README.md) gives usage and recovery details. Linux/Proton is the gameplay-tested platform. Native Windows gameplay still needs hands-on validation.
 
 ## Build all downloads
 
-To build on GitHub without installing Nix locally, open a pull request. You can also select **Actions → Build, test and package → Run workflow** once the workflow is on the default branch. After the native checks pass, download `downloads-release` and `downloads-debug` from the workflow run. Each contains four ZIPs and their checksums.
+To build on GitHub without installing Nix locally, open a pull request. You can also select **Actions → Build, test and package → Run workflow** once the workflow is on the default branch. After the native checks pass, download `downloads-release` from the workflow run. It contains the four release ZIPs.
 
 From the checkout root on **x86_64 Linux or x86_64 WSL2**, run:
 
@@ -77,7 +77,7 @@ The Windows build uses the shell’s MinGW-w64 compiler, libraries and import-li
 
 ## Tests and GitHub releases
 
-Pull requests and manual runs use the same locked shell to compile both flavors. Fresh Linux and Windows runners execute the packaged GUI version check and CLI checks. Windows also executes the cross-compiled Rust test programs. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents and checksums, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
+Pull requests and manual runs use the same locked shell to compile the release flavor. Fresh Linux and Windows runners execute the packaged GUI version check and CLI checks. Windows also executes the cross-compiled Rust test programs. The Linux jobs run the C reference, Rust parity, compiled runtime and synthetic scenery tests. Both Windows and Linux run the mod’s save-profile and progression code against a synthetic character, exercise the native installer, check ZIP contents, run the packaged CLI and confirm that both installers reject an unsupported dummy executable without modifying it. All inputs to those checks come from the repository or are generated during the run.
 
 The full installation test requires a privately owned original `RPG_001.exe`. The following verifier compares the native and Python installers in disposable directories, including a repeat install, restore and checks for untouched save markers. Replace the example path with your verified original executable. The example uses a release installer, so rebuild the release payload first if your last build was debug. To verify debug instead, use `tools/build_runtime.py --debug` and the installer in the `debug/` directory. Playtesting also requires a licensed game.
 
@@ -88,7 +88,7 @@ python3 tools/verify_rust_install.py \
   /path/to/vanilla/RPG_001.exe
 ```
 
-Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.23` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches eight ZIPs and eight matching SHA-256 files. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
+Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.23` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches four ZIPs, one mod and one installer for each operating system. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
 
 ## Credits and license
 
