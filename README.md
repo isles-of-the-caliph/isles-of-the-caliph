@@ -1,55 +1,60 @@
 # Isles of the Caliph
 
-An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.24-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
+An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.24-alpha** supports **game 1.3.4, Steam build 20356265**. Press **F6** in a loaded game to configure them. The [player guide](GUIDE.md) covers controls, save handling, updating and removal.
+
 
 ## Features and changes
 
 | Feature or change | Why it was added |
 | --- | --- |
-| WASD and mouse look on foot, with adjustable sensitivity, pitch, inversion and speed | Walk, strafe and turn continuously while exploring. Switch free movement off for the original grid controls. |
-| Left-click to attack or use, right-click to block, and a dedicated **R** interaction key | Keep combat on the mouse and talk to someone or open a door without swinging a weapon. Levers trigger once per approach so they stay in the chosen position. Press **R** again to operate one from the same spot. |
-| Clickable menus and inventory, drag-to-pan local maps, and **F8** cursor release | Use the pointer for buying items and navigating maps. F8 and Alt-Tab let you return to the desktop when the game captures the mouse. |
-| Stack counts, equipment-quality borders and backpack auto-sort (**Z**) | See quantities and compare gear at a glance. Sorting keeps equipped items in place and leaves merchant stock in its original order. |
-| **Save And Apply** for display settings, immediate volume adjustments and a message-log encoding fix | Try window, scan-line and audio settings during play, and read messages that previously displayed garbled characters. |
-| **F6** settings and per-character profiles | Keep controls, unlocks and penalties with the character that earned them. Save-as carries that character’s profile to the new slot. |
-| Rebindable flight and lighting shortcuts, time-of-day controls and minimap placement | Reach a viewpoint, inspect a dark area or change the sun’s position. The default minimap placement hides duplicate geometry from the world view. |
-| **Flora Faces Player** toggle | Choose between the original camera-facing scenery and plants and rocks that keep their orientation as you circle them. The installer generates the alternate models from the player’s own game files. |
-| Optional HP, stamina and silver boosts, plus **Cleanse Ailments** | Recover from a setback with a visible cost. Each successful use normally adds one minute of half-speed movement, capped at 15 minutes. The timer advances during active play. |
-| Enemy spawning after a credited defeat, and god mode after an ending recorded by the mod | Revisit encounters you have already beaten and experiment after finishing the game. Each character earns its own unlocks. |
-| **Debug Trips** in debug builds | Jump to the arrival point of any of eight cities to test a change without replaying the route. |
-| Linux patcher with Steam library detection, folder browsing and a status indicator | Find a Proton installation across Steam libraries and see whether it needs patching, repair or removal before changing any files. |
-| Verified installation, integrity checks and restoration | Detect unsupported or changed files before patching, keep a verified original backup and let players remove the mod while retaining their saves. |
+| WASD and mouse look on foot, with adjustable sensitivity, pitch, inversion and speed | I would experience nausea while playing the game. |
+| Left-click to attack or use, right-click to block, and a dedicated **R** interaction key | Mouse look requires attacking with your mouse-hand. |
+| Clickable menus and inventory, drag-to-pan local maps, and **F8** cursor release | Warning: This is pretty buggy, but you can use the pointer for buying items and navigating maps. |
+| Stack counts, equipment-quality borders and backpack auto-sort (**Z**) | Inspired by World of Warcraft. Displays quantities and compare gear at a glance. |
+| **Save And Apply** for display settings, immediate volume adjustments and a message-log encoding fix | I did not like having to restart the game each time. |
+| Rebindable flight and lighting shortcuts, time-of-day controls and minimap placement | This is a debug aid. You can still get stuck so no-clip helps. |
+| **Flora Faces Player** toggle | A friend of mine requested this; I personally like the default style. Choose between the original camera-facing scenery and plants and rocks that keep their orientation as you circle them. The installer generates the alternate models from the player’s own game files. |
+| Optional HP, stamina and silver boosts, plus **Cleanse Ailments** | Also needed during debugging. I kept this in with a penalty. |
+| Enemy spawning after a credited defeat, and god mode after an ending recorded by the mod | Debug aid. Revisit encounters you have already beaten and experiment after finishing the game. Each character earns its own unlocks. I never tried god mode so YMMV. |
+| **Debug Trips** in debug builds | Jump to the arrival point of any of eight cities. Requires a debug build of the patch. |
 
 ## Downloads
 
-GitHub provides release builds for both operating systems. For the F6 Debug Trips page, build the debug flavor locally. Both operating systems use the same 32-bit Windows game mod. On Linux, Steam runs the game under Proton and the installer runs natively.
+- `isles-patcher`: A native GUI that patches your local game with the mod.
+- `isles-installer`: A CLI application that patches your local game with the mod. I used this during production.
+- `isles-mod`: The patched mod files -- you can install this manually yourself.
 
-| Download | Linux x86_64 | Windows x86_64 |
-| --- | --- | --- |
-| `isles-installer` | Native graphical patcher and command-line installer, both with the mod embedded | Native graphical patcher and command-line installer, both with the mod embedded |
-| `isles-mod` | Shared Windows game mod payload | Same game mod payload |
 
-**Install one download.** Close the game, extract the installer ZIP, and open the enclosed `isles-installer` folder. Run `./isles-patcher` on Linux or `isles-patcher.exe` on Windows, select the game directory and choose **Patch Game**. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
+## Installation
+
+1. Close the game, extract the installer ZIP.
+2. Open the enclosed `isles-installer` folder. 
+3. Run `./isles-patcher` on Linux or `isles-patcher.exe` on Windows, select the game directory and choose **Patch Game**. 
+4. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
 
 ```powershell
 .\isles-installer.exe install "C:\Program Files (x86)\Steam\steamapps\common\Islands of the Caliph"
 ```
 
-Launch the game through Steam. Use `check` to verify or `restore` to remove the mod. Keep the installer's original-file backup. For a Python installation, copy the contents of the extracted `isles-of-the-caliph/` folder into the matching source checkout and run `python3 tools/install_runtime.py install "/path/to/game"` from that checkout. The [installer guide](installer/README.md) gives usage and recovery details. Linux/Proton is the gameplay-tested platform. Native Windows gameplay still needs hands-on validation.
+5. Launch the game through Steam as your normally would. 
 
-## Build all downloads
+In the `isles-installer` tool, use `check` to verify or `restore` to remove the mod. 
 
-To build on GitHub without installing Nix locally, open a pull request. You can also select **Actions → Build, test and package → Run workflow** once the workflow is on the default branch. After the native checks pass, download `downloads-release` from the workflow run. It contains the four release ZIPs.
+For a Python installation, copy the contents of the extracted `isles-of-the-caliph/` folder into the matching source checkout and run `python3 tools/install_runtime.py install "/path/to/game"` from that checkout. The [installer guide](installer/README.md) gives usage and recovery details. 
 
-From the checkout root on **x86_64 Linux or x86_64 WSL2**, run:
+
+## Build 
+
+Install Nix on the build host first. 
 
 ```sh
-./build.sh
+./build.sh [release | debug]
 ```
 
-Install Nix on the build host first. The script enters the locked development shell and enables flakes for this invocation. On the first build, Nix downloads the toolchains and Cargo downloads the locked installer dependencies. The build uses repository files and needs no game installation.
 
-The default writes **eight ZIPs and eight SHA-256 sidecars** under `dist/`: mod and installer for Linux and Windows, each in release and debug. Each installer ZIP contains both the GUI and CLI with the matching payload embedded in each executable. Use `./build.sh release` or `./build.sh debug` to produce the four downloads for one flavor. Each flavor builds its mod once before either installer.
+--------------------------------
+
+# LLM Build Guide
 
 ## Build the mod separately
 
@@ -92,6 +97,8 @@ Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v
 
 ## Credits and license
 
-**manghi** helped develop the idea, initiated the project and produced the mod. ChatGPT wrote the code under manghi’s direction.
+The [MIT license](LICENSE) covers the project's original code written by an LLM. 
 
-The [MIT license](LICENSE) covers the project's original code. The original game belongs to its rights holders and each player supplies their own copy. The patcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) describe the in-game menu background.
+The original game belongs to its rights holders and each player must have piad for a copy. 
+
+The patcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) describe the in-game menu background.
