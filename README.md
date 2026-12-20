@@ -1,14 +1,14 @@
 # Isles of the Caliph
 
-An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.24-alpha** supports **game 1.3.4, Steam build 20356265**. Press **F6** in a loaded game to configure them. The [player guide](GUIDE.md) covers controls, save handling, updating and removal.
+An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.24-alpha** supports **game 1.3.4, Steam build 20356265**. Press **F6** in a loaded game to configure them. The [player guide](GUIDE.txt) covers controls, save handling, updating and removal.
 
 
 ## Features and changes
 
 | Feature or change | Why it was added |
 | --- | --- |
-| WASD and mouse look on foot, with adjustable sensitivity, pitch, inversion and speed | I would experience nausea while playing the game. |
-| Left-click to attack or use, right-click to block, and a dedicated **R** interaction key | Mouse look requires attacking with your mouse-hand. |
+| WASD and mouse look on foot, with adjustable sensitivity, pitch, inversion and speed | The primary reason for this mod's existance. I would experience nausea while playing the game due to the fast pan motion. |
+| Left-click to attack or use, right-click to block, and a dedicated **R** interaction key | Your right hand no longer rested on the keyboard. Mouse look requires attacking with your mouse-hand. |
 | Clickable menus and inventory, drag-to-pan local maps, and **F8** cursor release | Warning: This is pretty buggy, but you can use the pointer for buying items and navigating maps. |
 | Stack counts, equipment-quality borders and backpack auto-sort (**Z**) | Inspired by World of Warcraft. Displays quantities and compare gear at a glance. |
 | **Save And Apply** for display settings, immediate volume adjustments and a message-log encoding fix | I did not like having to restart the game each time. |
