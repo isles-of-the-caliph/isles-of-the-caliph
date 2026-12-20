@@ -3,7 +3,7 @@ Ember Caravan background
 ember-caravan.png was generated with the built-in image_gen tool from the
 project's generated Ember Caravan theme mockup, selected by the user.
 It contains no extracted game artwork, text, status indicators or controls.
-The title, version and all controls are drawn live by the Rust launcher.
+The title, version and all controls are drawn live by the Rust patcher.
 The background is embedded into the standalone GUI executable.
 
 Generation prompt:

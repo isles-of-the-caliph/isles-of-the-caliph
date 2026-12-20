@@ -1,8 +1,10 @@
 # Isles of the Caliph — native installer
 
-## Graphical launcher
+## Graphical patcher
 
-The native **Ply** interface has the **Ember Caravan** theme: burgundy and copper controls, sandstone lettering, a generated pixel-art island fortress at sunset, and carved geometric borders. An optional original chiptune, **Ember Tide**, is embedded. **Mute** starts checked on every launch; uncheck it to play continuously, and check it to pause. Run `isles-launcher` from the Linux installer ZIP. Python, Rust and separate runtime files are not needed to use it.
+Extract the ZIP, open its `isles-installer` folder, and run `isles-patcher` (Linux) or `isles-patcher.exe` (Windows). All executables and notices are inside that folder. GUI-only packages use an `isles-patcher` folder.
+
+The native **Ply** interface has the **Ember Caravan** theme: burgundy and copper controls, sandstone lettering, a generated pixel-art island fortress at sunset, and carved geometric borders. An optional original chiptune, **Ember Tide**, is embedded. **Mute** starts checked on every launch; uncheck it to play continuously, and check it to pause. Run `isles-patcher` from the Linux installer ZIP. Python, Rust and separate runtime files are not needed to use it.
 
 - The bottom action row groups status, Patch Game / Remove Patch and Quit. Browse and Quit have matching widths and gaps. The game version uses a lowercase `v` prefix. Status shows **Not patched**, **Patched**, **Update available**, or a specific missing/damaged-file state. It verifies the executable and runtime instead of checking only whether a file exists.
 - One button shows **Patch Game** for the original game and **Remove Patch** when a patch is installed. It installs the bundled runtime or restores the verified original executable, preserving saves and profiles. To update an older patch, remove it and then patch again.
@@ -16,10 +18,10 @@ Build, test and package the native GUI and CLI together, then launch the GUI fro
 
 ```sh
 python3 tools/build_installer.py linux --gui --test
-./installer/target/x86_64-unknown-linux-gnu/release/isles-launcher
+./installer/target/x86_64-unknown-linux-gnu/release/isles-patcher
 ```
 
-The GUI uses [Ply 1.1.1](https://plyx.iz.rs/) and its native OpenGL backend, with native Wayland preferred and X11/XWayland fallback. Folder selection uses the desktop portal, with Zenity fallback. A Linux desktop with OpenGL support and a file-picker portal or Zenity is required. The game’s regular Arial-compatible font (the SIL OFL version supplied by Proton), the Ember Caravan background, music and the runtime are embedded; the package includes font and dependency notices. `--game /path/to/folder` selects a directory explicitly. Windows downloads include the native launcher. Interactive Windows desktop validation is still pending.
+The GUI uses [Ply 1.1.1](https://plyx.iz.rs/) and its native OpenGL backend, with native Wayland preferred and X11/XWayland fallback. Folder selection uses the desktop portal, with Zenity fallback. A Linux desktop with OpenGL support and a file-picker portal or Zenity is required. The game’s regular Arial-compatible font (the SIL OFL version supplied by Proton), the Ember Caravan background, music and the runtime are embedded; the package includes font and dependency notices. `--game /path/to/folder` selects a directory explicitly. Windows downloads include the native patcher. Interactive Windows desktop validation is still pending.
 
 Verification commands:
 

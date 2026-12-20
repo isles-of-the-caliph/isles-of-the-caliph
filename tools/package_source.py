@@ -20,7 +20,7 @@ def main():
             raise ValueError(f'Unexpected vendor path: {entry}')
         files.append(ROOT/relative)
     dest=ROOT/'dist';dest.mkdir(exist_ok=True)
-    path=dest/'isles-of-the-caliph-0.1.23-alpha-source.zip'
+    path=dest/'isles-of-the-caliph-0.1.24-alpha-source.zip'
     with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(set(files)):
             if p.is_symlink() or not p.is_file():raise ValueError(f'Unexpected source entry: {p}')

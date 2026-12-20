@@ -1,5 +1,5 @@
-Welcome to Isles of the Caliph v0.1.23 [Alpha], an unofficial fan-made mod.
+Welcome to Isles of the Caliph v0.1.24 [Alpha], an unofficial fan mod.
 
-Press [F6] after loading a game to open Mod Settings.
+Press [F6] to bring up the mod menu. 
 
-This mod is in active development and may contain bugs. Back up your save files before playing.
+Back up your save files before playing.

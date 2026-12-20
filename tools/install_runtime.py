@@ -134,7 +134,7 @@ def manage(action, root):
     previous_module = module.read_bytes() if module.exists() else None
     previous_state = state_path.read_bytes() if state_path.exists() else None
     metadata = dict(
-        version='0.1.23-alpha',
+        version='0.1.24-alpha',
         build_flavor='debug' if module_data[48:52] == b'DBG1' else 'production',
         executable_sha256=install.digest(exe_data),
         module_sha256=install.digest(module_data),

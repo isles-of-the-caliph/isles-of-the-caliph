@@ -13,7 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform", choices=("linux", "windows"))
     parser.add_argument("--debug", action="store_true", help="Embed the debug mod and use Cargo's dev profile")
-    parser.add_argument("--gui", action="store_true", help="Include the graphical launcher alongside the CLI")
+    parser.add_argument("--gui", action="store_true", help="Include the graphical patcher alongside the CLI")
     parser.add_argument("--test", action="store_true", help="Run game-independent tests on the native host")
     parser.add_argument("--prebuilt-runtime", action="store_true",
                         help="Embed an existing matching payload from build/runtime (default for Windows)")

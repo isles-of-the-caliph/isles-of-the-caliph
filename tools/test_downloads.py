@@ -56,11 +56,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform", choices=("linux", "windows"))
     parser.add_argument("flavor", choices=("debug", "release"))
-    parser.add_argument("--gui", action="store_true", help="Expect a bundled launcher and its notices")
+    parser.add_argument("--gui", action="store_true", help="Expect a bundled patcher and its notices")
     args = parser.parse_args()
     suffix = ".exe" if args.platform == "windows" else ""
     cli = "isles-installer" + suffix
-    launcher = "isles-launcher" + suffix
+    patcher = "isles-patcher" + suffix
     # A clean CI build should contain exactly one archive for each matching name.
     def download(component):
         match, = (ROOT / "dist").glob(f"isles-{component}-*-{args.platform}-x86_64-{args.flavor}.zip")
@@ -83,9 +83,9 @@ def main():
         marker = b"DBG1" if args.flavor == "debug" else bytes(4)
         if core[48:52] != marker:
             raise ValueError("Packaged mod has the wrong flavor")
-        native = temp / "native"
+        native = temp / "native" / "isles-installer"
         installer_zip = download("installer")
-        names = verify_archive(installer_zip, native)
+        names = verify_archive(installer_zip, native.parent, "isles-installer/")
         package_version = installer_zip.name.removeprefix("isles-installer-").removesuffix(
             f"-{args.platform}-x86_64-{args.flavor}.zip"
         )
@@ -93,13 +93,13 @@ def main():
         if not CI_DOWNLOADS:
             expected.add("SHA256SUMS.txt")
         if args.gui:
-            expected.update([launcher, "ARTWORK.txt", "FONT-LICENSE.txt", "MUSIC.txt"])
+            expected.update([patcher, "ARTWORK.txt", "FONT-LICENSE.txt", "MUSIC.txt"])
         if names != expected:
             raise ValueError(f"Unexpected installer entries: {names ^ expected}")
         artwork = (ROOT / "assets/isles-menu.png").read_bytes()
         if (mod / "assets/isles-menu.png").read_bytes() != artwork:
             raise ValueError("Mod ZIP contains a different menu image")
-        for name in (cli, launcher) if args.gui else (cli,):
+        for name in (cli, patcher) if args.gui else (cli,):
             executable_bytes = (native / name).read_bytes()
             if artwork not in executable_bytes:
                 raise ValueError(f"{name} is missing the bundled menu image")
@@ -107,7 +107,7 @@ def main():
                 raise ValueError(f"{name} embeds a different mod")
         # ZipFile.extractall does not restore executable permission on POSIX.
         binary = native / cli
-        for name in (cli, launcher) if args.gui else (cli,):
+        for name in (cli, patcher) if args.gui else (cli,):
             executable = native / name
             executable.chmod(0o755)
             version = subprocess.check_output([str(executable), "--version"], text=True, timeout=30).strip()

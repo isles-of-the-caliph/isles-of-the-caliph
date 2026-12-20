@@ -52,6 +52,7 @@ jobs:
             python3 tools/build.py test
             python3 tools/test_runtime.py
             python3 tools/test_flora.py
+            python3 tools/test_packages.py
             cmp dist/isles-mod-*-linux-x86_64-release.zip dist/isles-mod-*-windows-x86_64-release.zip
             cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-unknown-linux-gnu "${options[@]}"
             cargo test --manifest-path installer/Cargo.toml --locked --target x86_64-pc-windows-gnu "${options[@]}" --tests --no-run --message-format=json > build/windows-tests.jsonl

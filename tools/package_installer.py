@@ -69,7 +69,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('platform', choices=TARGETS)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument('--gui', action='store_true', help='Package just the launcher')
+    mode.add_argument('--gui', action='store_true', help='Package just the patcher')
     mode.add_argument('--bundle', action='store_true', help='Package the CLI and GUI together')
     p.add_argument('--debug', action='store_true', help='Package a debug installer and debug runtime')
     p.add_argument('--target', help='Exact Cargo target used to build the installer')
@@ -88,8 +88,8 @@ def main():
     if args.binary and args.bundle:
         p.error('--binary supports one executable at a time')
     gui = args.gui or args.bundle
-    launcher = 'isles-launcher.exe' if args.platform == 'windows' else 'isles-launcher'
-    names = [cli, launcher] if args.bundle else [launcher if args.gui else cli]
+    patcher = 'isles-patcher.exe' if args.platform == 'windows' else 'isles-patcher'
+    names = [cli, patcher] if args.bundle else [patcher if args.gui else cli]
     profile = 'debug' if args.debug else 'release'
     core = (ROOT / 'build/runtime/core.bin').read_bytes()
     if len(core) < 64 or core[48:52] != (b'DBG1' if args.debug else bytes(4)):
@@ -125,11 +125,11 @@ def main():
                                             for name, data in sorted(contents.items())).encode()
     dest = ROOT / 'dist'
     dest.mkdir(exist_ok=True)
-    stem = 'isles-launcher' if args.gui else 'isles-installer'
-    archive = dest / f'{stem}-0.1.23-alpha-{args.platform}-x86_64-{profile}.zip'
+    stem = 'isles-patcher' if args.gui else 'isles-installer'
+    archive = dest / f'{stem}-0.1.24-alpha-{args.platform}-x86_64-{profile}.zip'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
         for entry, data in sorted(contents.items()):
-            info = zipfile.ZipInfo(entry, (2026, 10, 14, 0, 0, 0))
+            info = zipfile.ZipInfo(stem + '/' + entry, (2026, 10, 14, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if entry in names else 0o100644) << 16
             z.writestr(info, data)

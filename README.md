@@ -1,6 +1,6 @@
 # Isles of the Caliph
 
-An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.23-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
+An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1.24-alpha** supports **game 1.3.4, Steam build 20356265**. It adds free movement, clickable menus and per-save settings. Press **F6** in a loaded game to configure them. The [player guide](README.txt) covers controls, save handling, updating and removal.
 
 ## Features and changes
 
@@ -17,7 +17,7 @@ An unofficial mouse-look and WASD mod for *Islands of the Caliph*. Version **0.1
 | Optional HP, stamina and silver boosts, plus **Cleanse Ailments** | Recover from a setback with a visible cost. Each successful use normally adds one minute of half-speed movement, capped at 15 minutes. The timer advances during active play. |
 | Enemy spawning after a credited defeat, and god mode after an ending recorded by the mod | Revisit encounters you have already beaten and experiment after finishing the game. Each character earns its own unlocks. |
 | **Debug Trips** in debug builds | Jump to the arrival point of any of eight cities to test a change without replaying the route. |
-| Linux launcher with Steam library detection, folder browsing and a status indicator | Find a Proton installation across Steam libraries and see whether it needs patching, repair or removal before changing any files. |
+| Linux patcher with Steam library detection, folder browsing and a status indicator | Find a Proton installation across Steam libraries and see whether it needs patching, repair or removal before changing any files. |
 | Verified installation, integrity checks and restoration | Detect unsupported or changed files before patching, keep a verified original backup and let players remove the mod while retaining their saves. |
 
 ## Downloads
@@ -26,10 +26,10 @@ GitHub provides release builds for both operating systems. For the F6 Debug Trip
 
 | Download | Linux x86_64 | Windows x86_64 |
 | --- | --- | --- |
-| `isles-installer` | Native graphical launcher and command-line installer, both with the mod embedded | Native graphical launcher and command-line installer, both with the mod embedded |
+| `isles-installer` | Native graphical patcher and command-line installer, both with the mod embedded | Native graphical patcher and command-line installer, both with the mod embedded |
 | `isles-mod` | Shared Windows game mod payload | Same game mod payload |
 
-**Install one download.** Close the game and extract the installer ZIP. Run `./isles-launcher` on Linux or `isles-launcher.exe` on Windows, select the game directory and choose **Patch Game**. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
+**Install one download.** Close the game, extract the installer ZIP, and open the enclosed `isles-installer` folder. Run `./isles-patcher` on Linux or `isles-patcher.exe` on Windows, select the game directory and choose **Patch Game**. To use the Windows CLI, run the following in PowerShell from the extracted folder, substituting your Steam game path.
 
 ```powershell
 .\isles-installer.exe install "C:\Program Files (x86)\Steam\steamapps\common\Islands of the Caliph"
@@ -88,10 +88,10 @@ python3 tools/verify_rust_install.py \
   /path/to/vanilla/RPG_001.exe
 ```
 
-Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.23` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches four ZIPs, one mod and one installer for each operating system. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
+Publish a GitHub release with a numeric tag of the form `vX.Y.Z`, for example `v0.1.24` for this alpha build. You can mark it as a prerelease in GitHub. Pushing a tag alone does not publish a release. After the tagged build passes, Actions attaches four ZIPs, one mod and one installer for each operating system. The public filenames contain the tag, platform and flavor. The installer reports the version compiled from the tagged source. The workflow adds assets to the published release, which requires editable release assets. Build details are in [the developer guide](docs/BUILD.md).
 
 ## Credits and license
 
 **manghi** helped develop the idea, initiated the project and produced the mod. ChatGPT wrote the code under manghi’s direction.
 
-The [MIT license](LICENSE) covers the project's original code. The original game belongs to its rights holders and each player supplies their own copy. The launcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) describe the in-game menu background.
+The [MIT license](LICENSE) covers the project's original code. The original game belongs to its rights holders and each player supplies their own copy. The patcher includes an OFL-licensed font, a generated background and an original soundtrack. Their notices are in [installer/assets](installer/assets). The vendored windowing library retains its [upstream licenses and modification notes](installer/vendor/miniquad-ply/ISLES-PATCHES.md). Native downloads include dependency notices. The [artwork notes](docs/ARTWORK.md) describe the in-game menu background.

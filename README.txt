@@ -1,10 +1,10 @@
-ISLES OF THE CALIPH — 0.1.23-alpha
+ISLES OF THE CALIPH — 0.1.24-alpha
 Unofficial quality-of-life mod for Islands of the Caliph.
 MIT license applies to this mod's code only. Supply your own game copy.
 Supports Steam build 20356265 / game 1.3.4. Developed and tested on Linux/Proton.
 
 INSTALL WITH THE LINUX GUI
-Extract the isles-installer Linux ZIP and run isles-launcher. It detects Steam
+Extract the isles-installer Linux ZIP and run isles-patcher. It detects Steam
 libraries, verifies patch status, and offers one Patch Game / Remove Patch button. Use
 Browse to choose another game folder. Close the game before changing it.
 No Python required. Mute starts checked; uncheck it to play the optional looping
