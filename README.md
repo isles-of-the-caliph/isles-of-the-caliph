@@ -42,6 +42,9 @@ In the `isles-installer` tool, use `check` to verify or `restore` to remove the 
 
 For a Python installation, copy the contents of the extracted `isles-of-the-caliph/` folder into the matching source checkout and run `python3 tools/install_runtime.py install "/path/to/game"` from that checkout. The [installer guide](installer/README.md) gives usage and recovery details. 
 
+## Removal
+
+Before removing the installed patch, realign your player to the movement grid and disable `Free Movement` in the mod menu. Move and pan using the original controls to verify your character isn't stuck. If you do not do this, your character may be temporarily stuck until you repatch and follow these steps.
 
 ## Build 
 
